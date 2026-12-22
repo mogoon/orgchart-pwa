@@ -4,12 +4,12 @@
 
 ## Project Overview
 
-부서별 임직원 연락처를 관리하는 모바일 우선 조직 디렉토리 PWA. 서버 없이 정적 파일만으로 동작하며 모든 데이터는 브라우저 `localStorage`에만 저장된다.
+부서별 임직원 연락처를 관리하는 모바일 우선 조직 디렉토리 PWA. 서버 없이 정적 파일만으로 동작하며 데이터는 브라우저 `localStorage`에 저장된다. 예외는 PC 공유 하나 — 사용자가 켰을 때만 조직도를 암호화해 rezber 중계로 다른 PC에 보낸다(중계는 저장하지 않고 내용을 읽지 못한다).
 
 ## Tech Stack
 
 - 단일 HTML + 인라인 JS/CSS (`index.html`)
-- PWA (서비스워커 `service-worker.js`, 캐시명 `grooveplay-org-v31`)
+- PWA (서비스워커 `service-worker.js`, 캐시명 `grooveplay-org-v32`)
 - 외부: cdn.jsdelivr.net (폰트/라이브러리) — 서비스워커가 이 오리진만 추가로 캐시
 - 백업/복원 형식: JSON (외부 라이브러리 불필요)
 
@@ -24,13 +24,15 @@ python3 -m http.server 8000    # 로컬 확인 (SW 때문에 localhost/HTTPS 필
 - `index.html` — 연락처 앱 전체 (HTML+CSS+JS 단일 파일)
 - `print.html` — 기구표 인쇄 페이지. 옛 `orgchart`(기구표 메이커)를 합친 것으로 html2canvas/jsPDF와 자체 xlsx/CSV 파서를 인라인 포함
 - `manifest.webmanifest` — PWA 매니페스트
+- `share.js` — PC 공유(rezber 중계). `vendor/rz/rz-core.js`는 `../rezber/sdk/rz-core.js` 원본 사본이니 고치지 말 것
+- `tools/share-test/` — PC 공유 E2E(`sh tools/share-test/run.sh`, 로컬 중계 + 헤드리스 크롬, `../rezber` 필요)
 - `service-worker.js` — 오프라인 캐싱 (앱 자산 + jsdelivr만 허용)
 - `icon-*.png`, `apple-touch-icon.png` — 아이콘
 - `CNAME` — GitHub Pages 커스텀 도메인
 
 ## Notes for Claude
 
-- 데이터는 **localStorage에만** 저장. 서버 전송/DB 없음. 서버 로직 추가하지 말 것.
+- 데이터는 **localStorage에** 저장. 자체 서버·DB 없음. 서버 로직 추가하지 말 것. 단 PC 공유는 rezber 중계(`relay.rezber.com`, 앱 ID `grooveplay.directory`)로 **암호문만** 보낸다(2026-12-22 사용자 결정 "중계는 허용"). 평문을 밖으로 보내는 기능은 여전히 금지.
 - 저장소의 인명/전화번호는 모두 가상 샘플 데이터. 실제 데이터로 만든 `.xlsx` 등은 커밋 금지(`.gitignore` 참조).
 - 연락처 앱의 백업 포맷은 XLSX가 아니라 **JSON** — 백신 오탐 회피 목적. 그대로 유지. (`print.html`의 데이터 입력기에는 옛 기구표 메이커의 xlsx 양식 내려받기·불러오기가 남아 있음)
 - `service-worker.js` 수정 시 `CACHE` 상수 버전 올려야 갱신됨.
@@ -41,3 +43,4 @@ python3 -m http.server 8000    # 로컬 확인 (SW 때문에 localhost/HTTPS 필
 - 멤버의 `seomu`(true일 때만 저장)는 서무 표시. 연락처 카드에 "서무" 딱지가 붙고, 기구표에서는 그 사람 칸의 내용 배경(`tint2:"y"`)이 연한 노란색이 된다. 백업 JSON에 포함.
 - 맨 위 "부서 N"은 지휘부 칸(`isChiefDept`)을 빼고 센다. 부서의 `nocount`(boolean, 기본과 다를 때만 저장)로 예외를 둔다. 백업 JSON에 포함.
 - `print.html`의 상하 배치는 맨 위 칸 아래에 단 묶음 노드(`row:true`, 칸 없음)를 끼운다. 깊이를 세는 코드(`depthOf`, `deDepth`, `deFlat`)는 이 노드를 건너뛴다.
+- PC 공유(`share.js` + `index.html`의 `shareInit`~): hipass(`../hipass/src/share.js`)와 같은 구조. 원본 PC(수신함 주인)가 고칠 때마다 판(`ver`)을 올려 조직도 묶음(`directory.org/1` = 기관명 + `backupOrg()`)을 이은 PC에 보내고, 받는 PC는 `parseBackup` 검사를 거쳐 통째로 바꾼다(읽기 전용 — 편집·복원 막음, `grooveplay_shared_v1`). 끊기면 받은 것을 지우고 잇기 전 조직도(`grooveplay_prejoin_v1`)로 되돌린다. 받는 PC 수는 원본 PC가 정한다(1~30, 중계 상한 31과 `MAX_PCS`를 함께 고칠 것). 단추는 앱드이소 독(Electron UA) + 넓은 화면에서만 보인다 — 화면에서 가리는 것이지 인증이 아니며, 실제 관문은 원본 PC의 사람 확인(이름 + 확인코드)이다. 이 확인 단계를 없애지 말 것. 즐겨찾기·최근 조회는 공유하지 않는다. 열쇠·기기 정보는 IndexedDB `directory-rz`.

@@ -119,6 +119,30 @@
   .sheet .b-split{width:100%;margin:2px 0 10px;padding:11px;border-radius:12px;border:1.5px dashed var(--line);background:none;
     color:var(--accent);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 
+  /* PC 공유 */
+  .sheet.share-sheet{max-width:520px}
+  .sh-note{font-size:12.5px;color:var(--sub);line-height:1.55;margin:2px 0 12px}
+  .sh-stat{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px;font-weight:700;margin:0 0 12px}
+  .sh-dot{width:9px;height:9px;border-radius:50%;background:#c2c7d0;flex:none}
+  .sh-dot.on{background:#2fa65a}
+  .sh-err{color:var(--danger);font-size:12.5px;font-weight:600;margin:-4px 0 10px}
+  .sh-box{background:var(--field);border-radius:14px;padding:12px 14px;margin:0 0 12px}
+  .sh-box h4{margin:0 0 8px;font-size:14px;font-weight:800}
+  .sh-row{display:flex;gap:8px;align-items:center}
+  .sh-row input{flex:1;min-width:0}
+  .sh-btn{border:none;border-radius:11px;padding:10px 14px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;background:var(--accent);color:#fff;white-space:nowrap}
+  .sh-btn.sub{background:var(--surface);color:var(--text);border:1px solid var(--line)}
+  .sh-btn.bad{background:var(--danger-soft);color:var(--danger)}
+  .sh-btn:disabled{opacity:.5;cursor:default}
+  .sh-code{width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.4;
+    border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--surface);color:var(--text);resize:none;word-break:break-all}
+  .sh-pc{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+  .sh-pc:first-of-type{border-top:none}
+  .sh-pc .pn{font-weight:800;font-size:14px}
+  .sh-pc .pm{font-size:12px;color:var(--sub);margin-top:1px}
+  .sh-pc .pi{flex:1;min-width:0}
+  .sh-big{font-size:26px;font-weight:800;letter-spacing:2px;text-align:center;margin:6px 0 4px;font-variant-numeric:tabular-nums}
+  .shared-tag{font-size:11px;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:999px;margin-left:8px;white-space:nowrap}
   /* 즐겨찾기 · 최근 조회 */
   .star{border:none;background:none;font-size:19px;line-height:1;color:var(--sub);opacity:.45;cursor:pointer;
     padding:4px 4px;margin-left:auto;flex:none;align-self:flex-start;font-family:inherit}
@@ -352,6 +376,7 @@
       <button class="tbtn" id="exportBtn"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12m0 0l-5-5m5 5l5-5"/><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/></svg>백업(JSON)</button>
       <button class="tbtn" id="importBtn"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V3m0 0L7 8m5-5l5 5"/><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/></svg>복원(JSON)</button>
       <button class="tbtn" id="printBtn" title="현재 조직도로 기구표를 만들어 A3/A4로 인쇄"><svg class="i" viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>인쇄(기구표)</button>
+      <button class="tbtn" id="shareBtn" style="display:none" title="이 조직도를 다른 PC와 암호화해 공유"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="4" width="9" height="7" rx="1"/><rect x="13" y="13" width="9" height="7" rx="1"/><path d="M11 7.5h4a2 2 0 012 2V13M13 16.5H9a2 2 0 01-2-2V11"/></svg>PC 공유</button>
       <button class="tbtn" id="resetBtn" style="display:none"><svg class="i" viewBox="0 0 24 24"><path d="M1 4v6h6"/><path d="M3.5 15a9 9 0 102.1-9.4L1 10"/></svg>초기화</button>
       <input type="file" id="importFile" accept=".json,application/json" style="display:none">
     </div>
@@ -385,6 +410,14 @@
 </div>
 
 <!-- 소속 지정 모달: 차장 한 명 밑에 여러 부서·수석을 한 번에 -->
+<div class="mask" id="sMask">
+  <div class="sheet share-sheet">
+    <h3>PC 공유</h3>
+    <div id="sBody"></div>
+    <div class="sheet-btns"><button class="b-cancel" id="sClose">닫기</button></div>
+  </div>
+</div>
+
 <div class="mask" id="nMask">
   <div class="sheet">
     <h3>회사명 바꾸기</h3>
@@ -549,12 +582,13 @@ function save(){
   try{ localStorage.setItem(STORE_KEY, JSON.stringify(ORG)); }catch(e){
     alert("저장 실패: 브라우저 저장공간을 사용할 수 없습니다.");
   }
+  if(typeof sharePublishSoon==='function') sharePublishSoon();
 }
 function loadName(){
   try{ const s=localStorage.getItem(NAME_KEY); if(s) return s; }catch(e){}
   return DEFAULT_NAME;
 }
-function saveName(){ try{ localStorage.setItem(NAME_KEY, COMPANY); }catch(e){} }
+function saveName(){ try{ localStorage.setItem(NAME_KEY, COMPANY); }catch(e){} if(typeof sharePublishSoon==='function') sharePublishSoon(); }
 function applyName(){
   document.getElementById('coName').textContent = COMPANY;
   const letter=(COMPANY.trim()[0]||'G').toUpperCase();
@@ -1348,6 +1382,7 @@ const addDeptBtn=document.getElementById('addDept');
 const resetBtn=document.getElementById('resetBtn');
 function applyEditIcon(){ editToggle.innerHTML = editMode ? IC.check : IC.pen; }
 editToggle.onclick=()=>{
+  if(!editMode && sharedInfo()){ alert('원본 PC에서 받은 조직도라 이 PC에서는 고칠 수 없습니다.\n고치려면 원본 PC에서 고치거나, [PC 공유]에서 원본 PC와 끊으세요.'); return; }
   editMode=!editMode;
   editToggle.classList.toggle('on',editMode);
   applyEditIcon();
@@ -1384,20 +1419,24 @@ function fileStamp(){
   return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}`;
 }
 
-document.getElementById('exportBtn').onclick=()=>{
-  const data={
-    app:"조직도",
-    version:1,
-    exportedAt:new Date().toISOString(),
-    company:COMPANY,
-    org:ORG.map(d=>({
+// 백업·공유에 쓰는 조직도 내용(부서·인원과 기구표 설정)
+function backupOrg(){
+  return ORG.map(d=>({
       dept:d.dept, floor:d.floor||'', chart:d.chart||'', under:d.under||'', teamUnder:d.teamUnder||{},
       ...(typeof d.nocount==='boolean' ? {nocount:d.nocount} : {}),
       members:(d.members||[]).map(m=>Object.assign({
         name:m.name||'', rank:m.rank||'', team:m.team||'',
         mobile:m.mobile||'', ext:m.ext||'', duty:m.duty||''
       }, typeof m.lead==='boolean' ? {lead:m.lead} : {}, m.seomu ? {seomu:true} : {}))
-    }))
+    }));
+}
+document.getElementById('exportBtn').onclick=()=>{
+  const data={
+    app:"조직도",
+    version:1,
+    exportedAt:new Date().toISOString(),
+    company:COMPANY,
+    org:backupOrg()
   };
   const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
   const url=URL.createObjectURL(blob);
@@ -1408,7 +1447,10 @@ document.getElementById('exportBtn').onclick=()=>{
 };
 
 const importFile=document.getElementById('importFile');
-document.getElementById('importBtn').onclick=()=>{ importFile.click(); };
+document.getElementById('importBtn').onclick=()=>{
+  if(sharedInfo()){ alert('원본 PC에서 받은 조직도를 쓰는 중이라 복원할 수 없습니다.\n[PC 공유]에서 원본 PC와 끊은 뒤 복원하세요.'); return; }
+  importFile.click();
+};
 
 // 헤더 이름의 다양한 표기를 허용
 function pick(row, keys){
@@ -1521,6 +1563,182 @@ document.getElementById('printBtn').onclick=()=>{
 // ---------- 검색 ----------
 q.addEventListener('input',render);
 clr.addEventListener('click',()=>{q.value='';render();q.focus();});
+
+// ---------- PC 공유 (rezber 중계, 앱드이소 독 · 넓은 화면에서만) ----------
+//  원본 PC가 고친 조직도를 받는 PC들이 읽기 전용으로 받는다. 암호·잇기는 share.js(hipass 와 같은 구조).
+//  중계는 암호문만 거쳐 가고 저장하지 않는다. 즐겨찾기·최근 조회는 PC마다 따로다.
+const SHARED_KEY='grooveplay_shared_v1', PREJOIN_KEY='grooveplay_prejoin_v1';
+const IS_LOCAL=/^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+// 앱드이소 독(Electron)에서만 연다. 화면에서 가리는 것이지 인증은 아니다 — 받는 PC는 원본 PC에서 사람이 승인한다
+const IN_DOCK=/appd2so|Electron\//i.test(navigator.userAgent) || (IS_LOCAL && (()=>{ try{ return localStorage.getItem('directory.dock')==='1'; }catch(e){ return false; } })());
+const SH={mod:null, host:null, agent:null, view:null, busy:false, locked:false, msg:''};
+function sharedInfo(){ try{ const v=JSON.parse(localStorage.getItem(SHARED_KEY)||'null'); return v && typeof v==='object' ? v : null; }catch(e){ return null; } }
+function shareTag(){
+  const t=document.getElementById('sharedTag'), v=sharedInfo();
+  if(!v){ if(t) t.remove(); return; }
+  const el=t||Object.assign(document.createElement('span'),{id:'sharedTag',className:'shared-tag'});
+  el.textContent=`${v.host||'원본 PC'}에서 받음 · ${v.ver||0}판`;
+  if(!t) document.getElementById('coTitle').appendChild(el);
+}
+// 원본 PC: 고칠 때마다 조금 모았다가 새 판을 보낸다
+let sharePubT=null, shareApplying=false;
+function sharePublishSoon(){
+  if(shareApplying || !SH.host || !SH.host.group) return;
+  clearTimeout(sharePubT);
+  sharePubT=setTimeout(()=>{ SH.host && SH.host.publish().catch(()=>{}); }, 4000);
+}
+// 받는 PC: 받은 묶음을 복원(JSON)과 같은 검사로 걸러 통째로 바꾼다
+function shareApply(b){
+  const {company, org}=parseBackup({company:b.company, org:b.org});
+  shareApplying=true;
+  try{
+    ORG=org; if(company) COMPANY=String(company).trim().slice(0,60);
+    save(); saveName(); applyName();
+    localStorage.setItem(SHARED_KEY, JSON.stringify({host:(SH.view&&SH.view.hostName)||'원본 PC', ver:b.ver}));
+  }finally{ shareApplying=false; }
+  if(editMode) editToggle.click();
+  openState={}; render(); shareTag();
+}
+// 받는 PC: 끊기면 받은 조직도를 지우고 잇기 전의 조직도로 되돌린다
+function shareWipe(why){
+  const had=!!sharedInfo();
+  let pre=null; try{ pre=JSON.parse(localStorage.getItem(PREJOIN_KEY)||'null'); }catch(e){}
+  try{ localStorage.removeItem(SHARED_KEY); localStorage.removeItem(PREJOIN_KEY); }catch(e){}
+  if(had){
+    shareApplying=true;
+    try{
+      let org=null; try{ org=pre && parseBackup({company:pre.company, org:pre.org}); }catch(e){}
+      ORG = org ? org.org : JSON.parse(JSON.stringify(DEFAULT_ORG));
+      COMPANY = (pre && pre.company) || DEFAULT_NAME;
+      save(); saveName(); applyName();
+    }finally{ shareApplying=false; }
+    openState={}; render();
+  }
+  shareTag();
+  SH.msg = why ? why+(had?' — 받은 조직도를 지웠습니다.':'') : '';
+  renderShare();
+}
+function shareOnChange(v){ SH.view=v; if(v && v.role==='agent' && v.hostName){ const s=sharedInfo(); if(s && s.host!==v.hostName){ s.host=v.hostName; try{ localStorage.setItem(SHARED_KEY, JSON.stringify(s)); }catch(e){} shareTag(); } } renderShare(); }
+async function shareInit(){
+  if(!IN_DOCK || SH.mod) return;
+  try{
+    SH.mod=await import('./share.js');
+    // 한 PC에서 한 창만 중계에 연결한다
+    if(navigator.locks){
+      const got=await new Promise(res=>{ navigator.locks.request('directory-rz-conn',{ifAvailable:true},l=>{ res(!!l); return l ? new Promise(()=>{}) : undefined; }); });
+      if(!got){ SH.locked=true; renderShare(); return; }
+    }
+    const role=await SH.mod.savedRole();
+    if(role==='host'){ SH.host=new SH.mod.ShareHost({getData:()=>({company:COMPANY, org:backupOrg()}), onChange:shareOnChange}); await SH.host.load(); }
+    else if(role==='agent'){ SH.agent=new SH.mod.ShareAgent({apply:shareApply, wipe:shareWipe, onChange:shareOnChange}); await SH.agent.load(); }
+    else if(sharedInfo()) shareWipe('공유 연결 정보가 없습니다');     // 받은 표시만 남은 경우
+  }catch(e){ SH.msg='공유 기능을 불러오지 못했습니다: '+(e && e.message || e); }
+  renderShare();
+}
+const sMask=document.getElementById('sMask'), sBody=document.getElementById('sBody'), shareBtn=document.getElementById('shareBtn');
+function shareBtnShow(){ shareBtn.style.display = (IN_DOCK && mqWide.matches) ? 'inline-flex' : 'none'; }
+mqWide.addEventListener('change',shareBtnShow);
+shareBtn.onclick=()=>{ sMask.classList.add('show'); renderShare(); shareInit(); };
+document.getElementById('sClose').onclick=()=>sMask.classList.remove('show');
+sMask.addEventListener('click',e=>{ if(e.target===sMask) sMask.classList.remove('show'); });
+const shareLeft=exp=>{ const s=Math.max(0,Math.round((exp-Date.now())/1000)); return Math.floor(s/60)+'분 '+String(s%60).padStart(2,'0')+'초'; };
+function renderShare(){
+  if(!sMask.classList.contains('show')) return;
+  // 입력 중인 칸은 다시 그려도 값·커서가 남게
+  const keep={}; sBody.querySelectorAll('input,textarea').forEach(el=>{ if(el.id && !el.readOnly) keep[el.id]=el.value; });
+  const focus=document.activeElement && document.activeElement.id;
+  const v=SH.view, msg=SH.msg?`<div class="sh-err">${esc(SH.msg)}</div>`:'';
+  let h='';
+  if(SH.locked){
+    h=`<div class="sh-note">이 PC의 다른 창에서 공유를 쓰는 중입니다. 그 창을 닫고 이 창을 새로고침하세요.</div>`;
+  }else if(!SH.mod){
+    h=`<div class="sh-note">불러오는 중…</div>${msg}`;
+  }else if(SH.host && v && v.role==='host' && v.active){
+    const linked=v.pcs.filter(p=>p.endorsed).length;
+    h=`<div class="sh-stat"><span class="sh-dot ${v.connected?'on':''}"></span>${v.connected?'중계에 연결됨':'중계에 연결 안 됨'} · 이 PC가 원본 (${esc(v.name)}) · ${v.ver}판</div>
+       ${v.error?`<div class="sh-err">${esc(v.error)}</div>`:''}${msg}
+       <div class="sh-note">이 PC에서 고친 조직도가 이어 둔 PC에 자동으로 갑니다. 중계 서버는 암호문만 거쳐 가고 저장하지 않으므로, 받는 PC는 이 PC가 켜져 있을 때 새 판을 받습니다.</div>
+       <div class="sh-box"><h4>받는 PC 수</h4>
+         <div class="sh-row"><input id="shMax" type="number" min="1" max="${SH.mod.MAX_PCS}" value="${v.max}" inputmode="numeric"><button class="sh-btn sub" data-act="max">적용</button></div>
+         <div class="sh-note" style="margin:8px 0 0">지금 ${linked}대 이어짐 · 최대 ${SH.mod.MAX_PCS}대</div></div>
+       <div class="sh-box"><h4>받는 PC 잇기</h4>
+         ${v.code?`<textarea class="sh-code" id="shCode" rows="3" readonly>${esc(v.code.text)}</textarea>
+           <div class="sh-row" style="margin-top:8px"><button class="sh-btn" data-act="copy">코드 복사</button><span class="sh-note" style="margin:0">남은 시간 ${shareLeft(v.code.exp)} · 한 번만 쓸 수 있음</span></div>
+           <div class="sh-note" style="margin:8px 0 0">이 코드를 받는 PC 담당자에게 전하세요. 그 PC가 아래에 뜨면 이름과 확인코드를 맞춰 본 뒤 [잇기]를 누릅니다.</div>`
+          :`<button class="sh-btn" data-act="invite" ${linked>=v.max?'disabled':''}>잇기 코드 만들기</button>${linked>=v.max?'<div class="sh-note" style="margin:8px 0 0">받는 PC 수가 찼습니다.</div>':''}`}
+       </div>
+       <div class="sh-box"><h4>PC 목록</h4>
+         ${v.pcs.length?v.pcs.map(p=>`<div class="sh-pc"><div class="pi"><div class="pn">${esc(p.name)}</div>
+             <div class="pm">확인코드 ${esc(p.code)} · ${p.endorsed?(p.online?'켜짐':'꺼짐')+' · '+(p.sending?'보내는 중':(p.ver===v.ver?'최신':(p.ver||0)+'판')):(p.macBad?'잇기 코드가 맞지 않음':'승인 대기')}</div></div>
+             ${p.endorsed?`<button class="sh-btn bad" data-act="remove" data-id="${esc(p.id)}">끊기</button>`
+               :`<button class="sh-btn" data-act="approve" data-id="${esc(p.id)}" ${p.macOk?'':'disabled'}>잇기</button><button class="sh-btn sub" data-act="remove" data-id="${esc(p.id)}">거절</button>`}</div>`).join('')
+           :'<div class="sh-note" style="margin:0">아직 이은 PC가 없습니다.</div>'}
+       </div>
+       <button class="sh-btn bad" data-act="end">공유 끝내기</button>`;
+  }else if(SH.agent && v && v.role==='agent' && v.state!=='none'){
+    h=`<div class="sh-stat"><span class="sh-dot ${v.connected&&v.pcOnline?'on':''}"></span>${v.state==='pending'?'원본 PC의 승인을 기다리는 중':(v.pcOnline?'원본 PC 켜짐':'원본 PC 꺼짐')} · ${esc(v.hostName||'원본 PC')}${v.state==='linked'?' · '+v.ver+'판':''}</div>
+       ${v.error?`<div class="sh-err">${esc(v.error)}</div>`:''}${msg}
+       <div class="sh-box"><h4>이 PC의 확인코드 (${esc(v.name)})</h4><div class="sh-big">${esc(v.code||'--- ---')}</div>
+         <div class="sh-note" style="margin:0">${v.state==='pending'?'원본 PC 담당자에게 이 숫자를 불러 주세요. 원본 PC에서 [잇기]를 누르면 조직도를 받습니다.':'원본 PC에서 고치면 이 PC에 자동으로 반영됩니다. 이 PC에서는 고칠 수 없습니다.'}</div></div>
+       <button class="sh-btn bad" data-act="leave">원본 PC와 끊기</button>
+       <div class="sh-note" style="margin-top:8px">끊으면 받은 조직도를 지우고 잇기 전의 조직도로 돌아갑니다.</div>`;
+  }else{
+    h=`${msg}<div class="sh-note">조직도를 다른 PC와 암호화해 나눕니다. 한 PC가 원본이 되어 고치고, 나머지 PC는 받아서 보기만 합니다. 로그인은 없고 중계 서버는 내용을 읽지 못합니다.</div>
+       <div class="sh-box"><h4>이 PC를 원본으로 — 다른 PC에 나눠 주기</h4>
+         <div class="fld"><label>이 PC 이름</label><input id="shHostName" maxlength="30" placeholder="예: 총무 김주무관 PC"></div>
+         <div class="fld"><label>받는 PC 수</label><input id="shHostMax" type="number" min="1" max="${SH.mod.MAX_PCS}" value="5" inputmode="numeric"><div class="hint">1~${SH.mod.MAX_PCS}대. 나중에 바꿀 수 있습니다.</div></div>
+         <button class="sh-btn" data-act="start">공유 시작</button></div>
+       <div class="sh-box"><h4>원본 PC에서 받기</h4>
+         <div class="fld"><label>이 PC 이름</label><input id="shAgentName" maxlength="30" placeholder="예: 의사담당관 서무 PC"></div>
+         <div class="fld"><label>잇기 코드</label><textarea class="sh-code" id="shClaim" rows="3" placeholder="원본 PC에서 받은 코드를 붙여 넣으세요 (DIRSHARE#p=…)"></textarea></div>
+         <button class="sh-btn" data-act="claim">원본 PC와 잇기</button>
+         <div class="sh-note" style="margin:8px 0 0">이으면 이 PC의 조직도가 원본 PC의 것으로 바뀝니다(끊으면 지금 조직도로 돌아옵니다).</div></div>`;
+  }
+  sBody.innerHTML=h;
+  Object.keys(keep).forEach(id=>{ const el=document.getElementById(id); if(el && !el.readOnly) el.value=keep[id]; });
+  if(focus){ const el=document.getElementById(focus); if(el && el.focus) el.focus(); }
+}
+setInterval(()=>{ if(sMask.classList.contains('show') && SH.view && SH.view.code) renderShare(); }, 5000);   // 남은 시간
+sBody.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]'); if(!b || SH.busy) return;
+  const act=b.dataset.act, id=b.dataset.id, val=x=>{ const el=document.getElementById(x); return el?el.value:''; };
+  SH.busy=true; SH.msg='';
+  try{
+    if(act==='start'){
+      SH.host=new SH.mod.ShareHost({getData:()=>({company:COMPANY, org:backupOrg()}), onChange:shareOnChange});
+      try{ await SH.host.start(val('shHostName'), val('shHostMax')); }catch(err){ SH.host=null; throw err; }
+    }else if(act==='claim'){
+      if(!confirm('이으면 이 PC의 조직도가 원본 PC의 것으로 바뀌고, 이 PC에서는 고칠 수 없게 됩니다. 이을까요?')) return;
+      if(!localStorage.getItem(PREJOIN_KEY)) localStorage.setItem(PREJOIN_KEY, JSON.stringify({company:COMPANY, org:backupOrg()}));
+      SH.agent=new SH.mod.ShareAgent({apply:shareApply, wipe:shareWipe, onChange:shareOnChange});
+      try{ await SH.agent.claim(val('shClaim'), val('shAgentName')); }
+      catch(err){ SH.agent=null; SH.view=null; try{ localStorage.removeItem(PREJOIN_KEY); }catch(e2){} throw err; }
+    }else if(act==='invite'){ await SH.host.invite(); }
+    else if(act==='max'){ await SH.host.setMax(val('shMax')); const el=document.getElementById('shMax'); if(el) el.value=SH.host.max; }
+    else if(act==='copy'){
+      const t=document.getElementById('shCode');
+      try{ await navigator.clipboard.writeText(t.value); }catch(err){ t.focus(); t.select(); document.execCommand('copy'); }
+      SH.msg='코드를 복사했습니다.';
+    }
+    else if(act==='approve'){ await SH.host.approve(id); }
+    else if(act==='remove'){
+      const p=(SH.view.pcs||[]).find(x=>x.id===id);
+      if(p && p.endorsed && !confirm(`"${p.name}"을(를) 끊을까요? 그 PC는 받은 조직도를 지웁니다.`)) return;
+      await SH.host.remove(id);
+    }
+    else if(act==='end'){
+      if(!confirm('공유를 끝낼까요? 이어 둔 PC는 모두 받은 조직도를 지웁니다.')) return;
+      await SH.host.end(); SH.host=null; SH.view=null;
+    }
+    else if(act==='leave'){
+      if(!confirm('원본 PC와 끊을까요? 받은 조직도를 지우고 잇기 전의 조직도로 돌아갑니다.')) return;
+      await SH.agent.leave(); SH.agent=null; SH.view=null;
+    }
+  }catch(err){ SH.msg=(err && err.message) || String(err); }
+  finally{ SH.busy=false; renderShare(); }
+});
+shareBtnShow(); shareTag();
+if(IN_DOCK) shareInit();
 
 applyName();
 applyEditIcon();
