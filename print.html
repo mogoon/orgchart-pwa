@@ -208,6 +208,7 @@
   .card.tint2-b .body{background:var(--tint-blue);}
   .card.tint2-a .body{background:var(--tint-amber);}
   .card.tint2-r .body{background:var(--tint-rose);}
+  .card.tint2-y .body{background:#fff7c2;}
   .card .meta{display:flex; justify-content:space-between; font-size:.82em; color:var(--card-sec,#5a6571); min-height:0; line-height:1.1;}
   .card .meta .cnt:empty, .card .meta .flr:empty{min-width:8px;}
   .card .dept{font-weight:700; text-align:center; font-size:1em; letter-spacing:-.3px; word-break:keep-all; overflow-wrap:break-word; color:var(--card-pri,#1f2933);}
@@ -1016,7 +1017,7 @@ function esc(s){ return (s==null?"":String(s))
   .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
   .replace(/"/g,"&quot;"); }
 // only allow known tint keys / hex colors — blocks attribute/style injection from imported JSON
-const TINTS = ["g","b","a","r","n"];
+const TINTS = ["g","b","a","r","y","n"];   // y = 서무(연한 노랑), 연락처의 서무 표시에서만 쓴다
 function safeTint(t){ return TINTS.includes(t) ? t : "n"; }
 function safeHex(c){ return (typeof c==="string" && /^#[0-9a-fA-F]{3,8}$/.test(c)) ? c : ""; }
 
@@ -2276,9 +2277,10 @@ function fromDirectory(saved){
 
   const nodes={}; const add=n=>{ nodes[n.id]=n; return n; };
   const person=(parent,m)=>{ const n=add(newNode({parent:parent.id, ti:c(m.rank), nm:c(m.name), ph:phone(m)}));
+    if(m.seomu) n.tint2="y";
     parent.children.push(n.id); };
   // 책임자를 칸 머리에 올린다. 직급이 칸 이름과 같으면(예: 의사담당관) 중복 표기하지 않음
-  const setHead=(node,m)=>{ node.nm=c(m.name); node.ph=phone(m);
+  const setHead=(node,m)=>{ node.nm=c(m.name); node.ph=phone(m); if(m.seomu) node.tint2="y";
     const r=c(m.rank); node.ti = (r && r!==node.dept) ? r : ""; };
 
   const root=add(newNode({dept:company, tint:"g", childLayout:"h"}));
