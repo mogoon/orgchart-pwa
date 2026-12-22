@@ -815,6 +815,8 @@ function renderSidebar(){
   if(!ORG.length){ list.innerHTML=''; return; }
   if(selDept>=ORG.length) selDept=ORG.length-1;
   if(selDept<-1) selDept=-1;
+  const prevRl=list.querySelector('.side .rail-list');
+  const keep=prevRl?prevRl.scrollTop:0;             // 다시 그려도 부서 목록 스크롤 유지
 
   const rail=`
     <button class="ri home ${selDept===-1?'on':''}" data-di="-1">
@@ -838,12 +840,23 @@ function renderSidebar(){
     </div>`;
 
   list.querySelectorAll('.ri').forEach(b=>{
-    b.onclick=()=>{ selDept=+b.dataset.di; renderSidebar(); };
+    b.onclick=()=>{
+      selDept=+b.dataset.di; renderSidebar();
+      // 부서원 칸의 머리가 화면 위로 밀려 있으면 보이는 곳까지 올린다
+      const pn=list.querySelector('.panel'), tp=document.querySelector('.top');
+      if(pn && tp){ const y=pn.getBoundingClientRect().top - tp.offsetHeight - 8; if(y<0) window.scrollBy(0,y); }
+    };
   });
 
   // 부서 목록이 상단바에 가리지 않도록 sticky 위치를 헤더 높이에 맞춤
   const rl=list.querySelector('.rail-list'), top=document.querySelector('.top');
-  if(rl && top) rl.style.top=(top.offsetHeight+8)+'px';
+  if(rl && top){
+    const off=top.offsetHeight+8;
+    rl.style.top=off+'px';
+    rl.style.maxHeight=`calc(100vh - ${off+16}px)`;   // 목록이 길면 화면 안에서 따로 스크롤
+    rl.style.overflowY='auto';
+    rl.scrollTop=keep;
+  }
 }
 
 // 부서 상세: 팀별로 묶어 인원 카드 그리드로
