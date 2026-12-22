@@ -9,7 +9,7 @@
 ## Tech Stack
 
 - 단일 HTML + 인라인 JS/CSS (`index.html`)
-- PWA (서비스워커 `service-worker.js`, 캐시명 `grooveplay-org-v29`)
+- PWA (서비스워커 `service-worker.js`, 캐시명 `grooveplay-org-v30`)
 - 외부: cdn.jsdelivr.net (폰트/라이브러리) — 서비스워커가 이 오리진만 추가로 캐시
 - 백업/복원 형식: JSON (외부 라이브러리 불필요)
 
@@ -39,3 +39,5 @@ python3 -m http.server 8000    # 로컬 확인 (SW 때문에 localhost/HTTPS 필
 - 서비스워커는 페이지(HTML)를 네트워크 우선으로, 아이콘 등 나머지는 캐시 우선으로 준다. HTML 수정은 새로고침 한 번에 반영되지만, 오프라인용 캐시를 갈아 주려면 `CACHE` 버전도 함께 올릴 것.
 - 즐겨찾기(`grooveplay_fav_v1`)와 최근 조회(`grooveplay_recent_v1`, 최대 12명)는 `이름|전화숫자` 열쇠 배열로 이 브라우저에만 저장한다. 백업 JSON에는 넣지 않는다. 넓은 화면은 좌측 맨 위 "즐겨찾기 · 최근"(첫 화면), 좁은 화면은 부서 목록 위에 보인다.
 - 멤버의 `seomu`(true일 때만 저장)는 서무 표시. 연락처 카드에 "서무" 딱지가 붙고, 기구표에서는 그 사람 칸의 내용 배경(`tint2:"y"`)이 연한 노란색이 된다. 백업 JSON에 포함.
+- 맨 위 "부서 N"은 지휘부 칸(`isChiefDept`)을 빼고 센다. 부서의 `nocount`(boolean, 기본과 다를 때만 저장)로 예외를 둔다. 백업 JSON에 포함.
+- `print.html`의 상하 배치는 맨 위 칸 아래에 단 묶음 노드(`row:true`, 칸 없음)를 끼운다. 깊이를 세는 코드(`depthOf`, `deDepth`, `deFlat`)는 이 노드를 건너뛴다.

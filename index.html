@@ -425,6 +425,8 @@
       <option value="hide">기구표에서 제외</option>
     </select>
       <div class="hint">자동: 첫 부서가 책임자만으로 이뤄지면 기관장단, 부서장 없이 팀마다 책임자가 있으면 팀 펼침으로 봅니다.</div></div>
+    <div class="fld"><label class="chk"><input type="checkbox" id="dNoCount">부서 수에서 제외</label>
+      <div class="hint">맨 위 "부서 N"에 세지 않습니다. 처장·차장처럼 한 사람만 있는 칸은 기본으로 제외됩니다.</div></div>
     <button class="b-split" id="dSplit" style="display:none">팀을 각각 부서로 나누기</button>
     <div class="sheet-btns">
       <button class="b-del" id="dDelete" style="display:none">삭제</button>
@@ -618,9 +620,13 @@ function match(m,query){
   return t.includes(query.toLowerCase());
 }
 
+// 부서 수에서 빼는가: 직접 정했으면(nocount) 그대로, 아니면 지휘부 칸만 뺀다
+function noCount(d){ return typeof d.nocount==='boolean' ? d.nocount : isChiefDept(d); }
 function updateCount(){
   const total=ORG.reduce((a,d)=>a+d.members.length,0);
-  document.getElementById('hdrCount').textContent=`부서 ${ORG.length} · 임직원 ${total}`;
+  // 처장·차장처럼 한 사람만 있는 지휘부 칸은 부서 수에서 뺀다(부서 편집 창에서 예외 지정 가능)
+  const nDept=ORG.filter(d=>!noCount(d)).length;
+  document.getElementById('hdrCount').textContent=`부서 ${nDept} · 임직원 ${total}`;
 }
 
 function render(){
@@ -1026,7 +1032,13 @@ document.getElementById('uSave').onclick=()=>{
     const u=units[+cb.dataset.i]; if(!u) return;
     const d=ORG[u.di];
     if(r==='' && !cb.checked && u.cur===''){       // 직속에서 풀면 부서 순서대로(자동) 되돌린다
-      if(u.team===null) d.under=''; else { const tu=Object.assign({}, d.teamUnder); delete tu[u.team]; d.teamUnder=tu; if(d.under==='-') d.under=''; }
+      if(u.team===null) d.under='';
+      else {
+        const tu=Object.assign({}, d.teamUnder);
+        // 부서 전체가 직속이었다면, 풀지 않은 다른 팀은 직속으로 남도록 팀별로 적어 둔다
+        if(d.under==='-'){ teamCounts(d).forEach(([t])=>{ if(!(t in tu)) tu[t]='-'; }); d.under=''; }
+        delete tu[u.team]; d.teamUnder=tu;
+      }
       return;
     }
     const to = cb.checked ? r : (u.cur===r ? '' : null);   // 체크 → 이 사람 밑, 풀림 → 소속 없음, 그 외는 그대로
@@ -1186,7 +1198,7 @@ document.getElementById('mDelete').onclick=()=>{
 // ---------- 부서 모달 ----------
 const dMask=document.getElementById('dMask');
 const dName=document.getElementById('dName');
-const dFloor=document.getElementById('dFloor'), dChart=document.getElementById('dChart');
+const dFloor=document.getElementById('dFloor'), dChart=document.getElementById('dChart'), dNoCount=document.getElementById('dNoCount');
 const dUnder=document.getElementById('dUnder');
 // ---- 기구표 구조 (print.html의 fromDirectory와 같은 규칙) ----
 // 지휘부 부서: 팀 없이 책임자만 있는 부서(예: 처장, 제2사무차장) 또는 배치를 '기관장단'으로 지정한 부서
@@ -1250,7 +1262,7 @@ function openDeptAdd(){
   document.getElementById('dTitle').textContent='부서 추가';
   document.getElementById('dDelete').style.display='none';
   document.getElementById('dSplit').style.display='none';
-  dName.value=''; dFloor.value=''; dChart.value=''; fillUnder('');
+  dName.value=''; dFloor.value=''; dChart.value=''; dNoCount.checked=false; fillUnder('');
   dMask.classList.add('show'); dName.focus();
 }
 function openDeptEdit(di){
@@ -1259,6 +1271,7 @@ function openDeptEdit(di){
   document.getElementById('dDelete').style.display='block';
   dName.value=ORG[di].dept; dFloor.value=ORG[di].floor||''; dChart.value=ORG[di].chart||'';
   if(dChart.value!==(ORG[di].chart||'')) dChart.value='';
+  dNoCount.checked=noCount(ORG[di]);
   fillUnder(ORG[di].under, ORG[di]);
   const nt=teamCounts(ORG[di]).length, sp=document.getElementById('dSplit');
   sp.style.display = nt ? 'block' : 'none';
@@ -1306,6 +1319,8 @@ document.getElementById('dSave').onclick=()=>{
     else applyDeptUnder(d, dUnder.value==='-' ? '' : dUnder.value);
   }
   if(dEditRef===null) ORG.push(d);
+  // 기본값(지휘부만 제외)과 다를 때만 적어 둔다
+  if(dNoCount.checked===isChiefDept(d)) delete d.nocount; else d.nocount=dNoCount.checked;
   save(); closeDept(); render();
 };
 document.getElementById('dDelete').onclick=()=>{
@@ -1364,6 +1379,7 @@ document.getElementById('exportBtn').onclick=()=>{
     company:COMPANY,
     org:ORG.map(d=>({
       dept:d.dept, floor:d.floor||'', chart:d.chart||'', under:d.under||'', teamUnder:d.teamUnder||{},
+      ...(typeof d.nocount==='boolean' ? {nocount:d.nocount} : {}),
       members:(d.members||[]).map(m=>Object.assign({
         name:m.name||'', rank:m.rank||'', team:m.team||'',
         mobile:m.mobile||'', ext:m.ext||'', duty:m.duty||''
@@ -1438,7 +1454,8 @@ function parseBackup(data){
       meta.set(cell(dept)||"미분류", {floor:cell(item.floor||item.층).slice(0,20), chart:CHARTS.includes(chart)?chart:'',
         under:cell(item.under||item.소속).slice(0,40),
         teamUnder:Object.fromEntries(Object.entries((item.teamUnder && typeof item.teamUnder==='object') ? item.teamUnder : {})
-          .slice(0,200).map(([k,v])=>[cell(k).slice(0,60), cell(v).slice(0,40)]).filter(([k,v])=>k&&v))});
+          .slice(0,200).map(([k,v])=>[cell(k).slice(0,60), cell(v).slice(0,40)]).filter(([k,v])=>k&&v)),
+        ...(typeof item.nocount==='boolean' ? {nocount:item.nocount} : {})});
       item.members.forEach(m=>{ if(m && typeof m==='object') addRec(dept, toRec(m)); });
     }else if(item && typeof item==='object'){
       // 평면 행 { 부서, 이름, ... }
