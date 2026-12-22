@@ -9,7 +9,7 @@
 ## Tech Stack
 
 - 단일 HTML + 인라인 JS/CSS (`index.html`)
-- PWA (서비스워커 `service-worker.js`, 캐시명 `grooveplay-org-v35`)
+- PWA (서비스워커 `service-worker.js`, 캐시명 `grooveplay-org-v36`)
 - 외부: cdn.jsdelivr.net (폰트/라이브러리) — 서비스워커가 이 오리진만 추가로 캐시
 - 백업/복원 형식: JSON (외부 라이브러리 불필요)
 
@@ -43,4 +43,4 @@ python3 -m http.server 8000    # 로컬 확인 (SW 때문에 localhost/HTTPS 필
 - 멤버의 `seomu`(true일 때만 저장)는 서무 표시. 연락처 카드에 "서무" 딱지가 붙고, 기구표에서는 그 사람 칸의 내용 배경(`tint2:"y"`)이 연한 노란색이 된다. 백업 JSON에 포함.
 - 맨 위 "부서 N"은 지휘부 칸(`isChiefDept`)을 빼고 센다. 부서의 `nocount`(boolean, 기본과 다를 때만 저장)로 예외를 둔다. 백업 JSON에 포함.
 - `print.html`의 상하 배치는 맨 위 칸 아래에 단 묶음 노드(`row:true`, 칸 없음)를 끼운다. 깊이를 세는 코드(`depthOf`, `deDepth`, `deFlat`)는 이 노드를 건너뛴다.
-- PC 공유(`share.js` + `index.html`의 `shareInit`~): hipass(`../hipass/src/share.js`)와 같은 구조. 원본 PC(수신함 주인)가 고칠 때마다 판(`ver`)을 올려 조직도 묶음(`directory.org/1` = 기관명 + `backupOrg()`)을 이은 PC에 보내고, 받는 PC는 `parseBackup` 검사를 거쳐 통째로 바꾼다(읽기 전용 — 편집·복원 막음, `grooveplay_shared_v1`). 끊기면 받은 것을 지우고 잇기 전 조직도(`grooveplay_prejoin_v1`)로 되돌린다. 받는 PC 수는 원본 PC가 정한다(1~60, 운영 중계 상한 61과 `MAX_PCS`를 함께 고칠 것 — 500대용 중계는 rezber에 만들어 두었으나 운영 배포 보류 중이며, 배포 전에 `MAX_PCS`를 올리면 안 된다). 받는 PC가 많을 때 중계에 한꺼번에 몰리지 않게 한 장치(열쇠 교체 알림의 봉투를 바로 열기, 거절(429) 뒤 흩어서 다시 묻기, 승인 대기 간격 흩기)를 없애지 말 것. 받는 PC는 백업(JSON) 내보내기도 막는다. 원본 PC의 백업에는 출처 `source`(`{pc, code, ver}`)가 들어가고 복원 때 보여 준다(참고용 — 증거 아님). 단추는 앱드이소 독(Electron UA) + 넓은 화면에서만 보인다 — 화면에서 가리는 것이지 인증이 아니며, 실제 관문은 원본 PC의 사람 확인(이름 + 확인코드)이다. 이 확인 단계를 없애지 말 것. 즐겨찾기·최근 조회는 공유하지 않는다. 열쇠·기기 정보는 IndexedDB `directory-rz`.
+- PC 공유(`share.js` + `index.html`의 `shareInit`~): hipass(`../hipass/src/share.js`)와 같은 구조. 원본 PC(수신함 주인)가 고칠 때마다 판(`ver`)을 올려 조직도 묶음(`directory.org/1` = 기관명 + `backupOrg()`)을 이은 PC에 보내고, 받는 PC는 `parseBackup` 검사를 거쳐 통째로 바꾼다(읽기 전용 — 편집·복원 막음, `grooveplay_shared_v1`). 끊기면 받은 것을 지우고 잇기 전 조직도(`grooveplay_prejoin_v1`)로 되돌린다. 받는 PC 수는 원본 PC가 정한다(1~60, 운영 중계 상한 61과 `MAX_PCS`를 함께 고칠 것 — 500대용 중계는 rezber에 만들어 두었으나 운영 배포 보류 중이며, 배포 전에 `MAX_PCS`를 올리면 안 된다). 받는 PC가 많을 때 중계에 한꺼번에 몰리지 않게 한 장치(열쇠 교체 알림의 봉투를 바로 열기, 거절(429) 뒤 흩어서 다시 묻기, 승인 대기 간격 흩기)를 없애지 말 것. 받는 PC는 백업(JSON) 내보내기도 막는다. 기구표 화면(`print.html`)도 같은 표시(`grooveplay_shared_v1`)를 보고 받는 PC에서는 "파일·데이터" 단추(데이터 입력·새 조직도·불러오기·저장하기)를 숨기고 막으며 인쇄·PDF만 둔다. 원본 PC의 기구표 저장 파일에도 출처가 들어간다(`print.html`이 IndexedDB `directory-rz`를 읽기만 함 — 없는 DB를 만들지 않게 `onupgradeneeded`에서 취소). 원본 PC의 백업에는 출처 `source`(`{pc, code, ver}`)가 들어가고 복원 때 보여 준다(참고용 — 증거 아님). 단추는 앱드이소 독(Electron UA) + 넓은 화면에서만 보인다 — 화면에서 가리는 것이지 인증이 아니며, 실제 관문은 원본 PC의 사람 확인(이름 + 확인코드)이다. 이 확인 단계를 없애지 말 것. 즐겨찾기·최근 조회는 공유하지 않는다. 열쇠·기기 정보는 IndexedDB `directory-rz`.
