@@ -232,7 +232,7 @@
 
   /* ===== 넓은 화면 ===== */
   @media (min-width:700px){
-    .app{max-width:1200px}
+    .app{max-width:1800px}
 
     /* 검색 결과(보기 모드): 카드를 다단으로 촘촘히 배치 */
     .list:not(.editing):not(.sidebar){
@@ -252,7 +252,14 @@
 
     /* 편집 모드(넓은 화면): 좌측 부서 목록을 고정해 드래그 놓을 곳으로 사용 */
     .list.editing.erail{padding:18px 18px calc(80px + env(safe-area-inset-bottom))}
-    .erail .edit-col{max-width:520px;min-width:0}
+    .erail .edit-col{min-width:0}
+    /* 넓은 화면 편집: 이름카드를 여러 열로. 놓을 자리는 카드의 왼쪽/오른쪽 절반으로 정한다 */
+    .erail .edit-col .dept.open .members{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+      gap:0 6px;align-items:start;padding:0 8px 10px}
+    .erail .edit-col .members>.team-head,.erail .edit-col .members>.add-m{grid-column:1/-1}
+    .erail .edit-col .m{border-radius:12px}
+    .erail .edit-col .m.dz-before{box-shadow:inset 3px 0 0 var(--accent)}
+    .erail .edit-col .m.dz-after{box-shadow:inset -3px 0 0 var(--accent)}
     .erail .edit-col .dept{margin:0 0 12px}
     .erail .rail-list{overflow:auto}
     .erail .rail-hint{font-size:11.5px;color:var(--sub);padding:8px 13px 6px;line-height:1.45}
@@ -884,6 +891,11 @@ function cleanupDrag(){
   dragCtx=null;
 }
 function isBefore(el,y){ const r=el.getBoundingClientRect(); return y < r.top + r.height/2; }
+// 이름카드: 넓은 화면 편집(여러 열)에서는 좌우로, 그 밖에는 위아래로 앞뒤를 가른다
+function isBeforeM(el,e){
+  if(el.closest('.erail .edit-col')){ const r=el.getBoundingClientRect(); return e.clientX < r.left + r.width/2; }
+  return isBefore(el,e.clientY);
+}
 
 list.addEventListener('dragstart',e=>{
   if(!editMode || q.value.trim()){ e.preventDefault(); return; }
@@ -920,7 +932,7 @@ list.addEventListener('dragover',e=>{
   if(dragCtx.type==='member'){
     const overM=e.target.closest('.m');
     if(overM){
-      overM.classList.add(isBefore(overM,e.clientY)?'dz-before':'dz-after');
+      overM.classList.add(isBeforeM(overM,e)?'dz-before':'dz-after');
     }else{
       const overD=e.target.closest('.rt,.dept,.ri');
       if(overD) overD.classList.add('dz-into');
@@ -1029,7 +1041,7 @@ function dropMember(e){
   }else if(overM){
     destDi=+overM.dataset.di;
     const destMi=+overM.dataset.mi;
-    destIndex=isBefore(overM,e.clientY)?destMi:destMi+1;
+    destIndex=isBeforeM(overM,e)?destMi:destMi+1;
   }else{
     const overD=e.target.closest('.dept,.ri');   // 부서 카드 또는 좌측 부서 목록
     if(!overD) return;
