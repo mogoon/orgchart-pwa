@@ -237,6 +237,18 @@
     .rail-list .rt .tn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .rail-list .rt .rc{font-size:10.5px;padding:1px 7px}
     .rail-list .rt.dz-into{background:var(--accent-soft);color:var(--accent);outline:2px dashed var(--accent);outline-offset:-2px}
+    /* 소속 지정: 차장 칩에 부서·수석(팀)을 끌어다 놓는다 */
+    .rail-under{position:sticky;top:-8px;z-index:1;background:var(--surface);padding:8px 2px 8px;margin:-8px 0 4px;
+      border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:5px}
+    .rail-under .rail-hint{padding:0 9px 2px}
+    .uchip{padding:9px 12px;border-radius:11px;background:var(--field);font-size:12.5px;font-weight:700;
+      border:1.5px dashed transparent}
+    .uchip.none{font-weight:600;color:var(--sub)}
+    .uchip.dz-into{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+    .rail-list .ut{font-size:10px;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:1.5px 6px;
+      border-radius:999px;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none}
+    .rail-list .ri.dragging,.rail-list .rt.dragging{opacity:.4}
+    .rail-list .ri[draggable=true],.rail-list .rt[draggable=true]{cursor:grab}
     .rail-list .ri.dz-into{background:var(--accent-soft);outline:2px dashed var(--accent);outline-offset:-2px}
     .rail-list .ri.dz-before{box-shadow:inset 0 3px 0 var(--accent)}
     .rail-list .ri.dz-after{box-shadow:inset 0 -3px 0 var(--accent)}
@@ -513,21 +525,33 @@ function render(){
   list.classList.toggle('erail',railMode);
   let box=list;
   if(railMode){
+    const titles=execTitles(), exd=execDept();
     const side=document.createElement('div');
     side.className='side';
     side.innerHTML=`
       <nav class="rail-list">
+        ${titles.length?`<div class="rail-under">
+          <div class="rail-hint">부서나 수석(팀)을 끌어 차장에 놓으면 기구표에서 그 밑으로 들어갑니다.</div>
+          ${titles.map(t=>`<div class="uchip" data-under="${esc(t.rank)}">${esc(t.rank)} ${esc(t.name)}</div>`).join('')}
+          <div class="uchip none" data-under="">소속 없음</div>
+        </div>`:''}
         <div class="rail-hint">이름카드를 끌어 부서나 팀에 놓으면 이동합니다.</div>
-        ${ORG.map((d,i)=>`
-        <button class="ri" data-di="${i}">
+        ${ORG.map((d,i)=>{
+          const canU = titles.length && d!==exd;          // 기관장단 부서 자신은 소속을 갖지 않음
+          const flat = canU && isFlatDept(d);              // 팀 펼침 부서는 팀(수석)마다 소속 지정 가능
+          const tu = d.teamUnder||{};
+          return `
+        <button class="ri" data-di="${i}" ${canU?'draggable="true"':''}>
           <span class="dot" style="--av:${colorFor(d.dept||'?')}"></span>
           <span class="rn">${esc(d.dept)}</span>
+          ${canU&&d.under?`<span class="ut" title="${esc(d.under)}">${esc(d.under)}</span>`:''}
           <span class="rc">${d.members.length}</span>
         </button>${teamCounts(d).map(([t,n])=>`
-        <button class="rt" data-di="${i}" data-team="${esc(t)}">
+        <button class="rt" data-di="${i}" data-team="${esc(t)}" ${flat?'draggable="true"':''}>
           <span class="tn">${esc(t)}</span>
+          ${flat&&tu[t]?`<span class="ut" title="${esc(tu[t])}">${esc(tu[t])}</span>`:''}
           <span class="rc">${n}</span>
-        </button>`).join('')}`).join('')}
+        </button>`).join('')}`; }).join('')}
       </nav>
       <div class="edit-col"></div>`;
     list.appendChild(side);
@@ -743,9 +767,16 @@ function isBefore(el,y){ const r=el.getBoundingClientRect(); return y < r.top + 
 list.addEventListener('dragstart',e=>{
   if(!editMode || q.value.trim()){ e.preventDefault(); return; }
   const m=e.target.closest('.m');
+  const railItem=e.target.closest('.rail-list .rt, .rail-list .ri');
   if(m){
     dragCtx={type:'member', di:+m.dataset.di, mi:+m.dataset.mi};
     m.classList.add('dragging');
+  }else if(railItem){
+    // 좌측 목록의 부서·팀을 끌기: 차장 칩에 놓아 소속 지정(부서는 순서 변경도 가능)
+    dragCtx = railItem.classList.contains('rt')
+      ? {type:'team', di:+railItem.dataset.di, team:railItem.dataset.team}
+      : {type:'dept', di:+railItem.dataset.di};
+    railItem.classList.add('dragging');
   }else{
     const dh=e.target.closest('.dept-head');
     if(!dh){ e.preventDefault(); return; }
@@ -762,6 +793,9 @@ list.addEventListener('dragover',e=>{
   e.preventDefault();
   e.dataTransfer.dropEffect='move';
   clearDropHints();
+  const chip=e.target.closest('.uchip');
+  if(chip){ if(dragCtx.type!=='member') chip.classList.add('dz-into'); return; }
+  if(dragCtx.type==='team') return;
   if(dragCtx.type==='member'){
     const overM=e.target.closest('.m');
     if(overM){
@@ -781,11 +815,24 @@ list.addEventListener('dragover',e=>{
 list.addEventListener('drop',e=>{
   if(!dragCtx) return;
   e.preventDefault();
-  if(dragCtx.type==='member') dropMember(e);
-  else dropDept(e);
+  const chip=e.target.closest('.uchip');
+  if(chip){ if(dragCtx.type!=='member') setUnder(dragCtx, chip.dataset.under); }
+  else if(dragCtx.type==='member') dropMember(e);
+  else if(dragCtx.type==='dept') dropDept(e);
   cleanupDrag();
 });
 list.addEventListener('dragend',cleanupDrag);
+
+// 소속 지정: 부서는 d.under, 팀(수석)은 d.teamUnder[팀명]
+function setUnder(ctx,u){
+  const d=ORG[ctx.di]; if(!d) return;
+  if(ctx.type==='dept'){ d.under=u; }
+  else{
+    d.teamUnder=Object.assign({}, d.teamUnder);
+    if(u) d.teamUnder[ctx.team]=u; else delete d.teamUnder[ctx.team];
+  }
+  save(); render();
+}
 
 function dropMember(e){
   const src=dragCtx;
@@ -939,6 +986,14 @@ function execTitles(){
   return direct.filter(m=>m!==top && (m.rank||'').trim() && !seen.has(m.rank.trim()) && seen.add(m.rank.trim()))
                .map(m=>({rank:m.rank.trim(), name:m.name||''}));
 }
+// 기구표에서 '팀 펼침'으로 그려지는 부서(부서 칸 없이 팀이 담당관 줄에 섬) — print.html과 같은 규칙
+function isFlatDept(d){
+  if(d.chart==='flat') return true;
+  if(d.chart) return false;
+  const teams=new Map(); let direct=0;
+  d.members.forEach(m=>{ const t=(m.team||'').trim(); if(!t){direct++;return;} teams.set(t,(teams.get(t)||false)||isLead(m)); });
+  return !direct && teams.size>0 && [...teams.values()].every(Boolean);
+}
 function fillUnder(cur){
   const ts=execTitles(); cur=cur||'';
   let h='<option value="">없음 — 맨 위 칸 바로 아래</option>'+
@@ -1021,7 +1076,7 @@ document.getElementById('exportBtn').onclick=()=>{
     exportedAt:new Date().toISOString(),
     company:COMPANY,
     org:ORG.map(d=>({
-      dept:d.dept, floor:d.floor||'', chart:d.chart||'', under:d.under||'',
+      dept:d.dept, floor:d.floor||'', chart:d.chart||'', under:d.under||'', teamUnder:d.teamUnder||{},
       members:(d.members||[]).map(m=>Object.assign({
         name:m.name||'', rank:m.rank||'', team:m.team||'',
         mobile:m.mobile||'', ext:m.ext||'', duty:m.duty||''
@@ -1092,7 +1147,9 @@ function parseBackup(data){
       const dept = item.dept || item.부서 || item.department || item.name;
       const chart=cell(item.chart);
       meta.set(cell(dept)||"미분류", {floor:cell(item.floor||item.층).slice(0,20), chart:CHARTS.includes(chart)?chart:'',
-        under:cell(item.under||item.소속).slice(0,40)});
+        under:cell(item.under||item.소속).slice(0,40),
+        teamUnder:Object.fromEntries(Object.entries((item.teamUnder && typeof item.teamUnder==='object') ? item.teamUnder : {})
+          .slice(0,200).map(([k,v])=>[cell(k).slice(0,60), cell(v).slice(0,40)]).filter(([k,v])=>k&&v))});
       item.members.forEach(m=>{ if(m && typeof m==='object') addRec(dept, toRec(m)); });
     }else if(item && typeof item==='object'){
       // 평면 행 { 부서, 이름, ... }
