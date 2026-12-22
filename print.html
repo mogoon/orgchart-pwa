@@ -119,16 +119,18 @@
 
   ul.children{margin:0; padding:0; list-style:none;}
 
-  /* 위아래로 쌓는 묶음 배치(차장별 상·하단): 왼쪽 세로줄에서 각 묶음의 머리 칸으로 가지가 뻗는다 */
-  ul.children.s{position:relative; padding:22px 0 0 26px; display:flex; flex-direction:column; align-items:stretch;}
-  ul.children.s::before{content:''; position:absolute; top:0; left:0; width:50%; height:11px;
-    border-right:1px solid var(--line); border-bottom:1px solid var(--line); box-sizing:border-box;}
+  /* 위아래로 쌓는 묶음 배치(차장별 상·하단):
+     맨 위 칸에서 첫 묶음으로는 곧게 내려가고, 그 갈림에서 왼쪽 세로줄이 내려가 아래 묶음의 머리 칸 위로 들어간다 */
+  ul.children.s{position:relative; padding:22px 26px 0 26px; display:flex; flex-direction:column; align-items:stretch;}
+  ul.children.s::before{content:''; position:absolute; top:0; left:50%; height:22px; border-left:1px solid var(--line);}
+  ul.children.s::after{content:''; position:absolute; top:11px; left:0; width:50%; border-top:1px solid var(--line);}
   ul.children.s > li{list-style:none; position:relative; display:flex; flex-direction:column; align-items:center;}
+  ul.children.s > li:only-child{margin:0;}
   ul.children.s > li + li{margin-top:26px;}
-  ul.children.s > li::before{content:''; position:absolute; left:-26px; top:-11px; width:calc(50% + 26px); height:calc(11px + 1.6em);
-    border-left:1px solid var(--line); border-bottom:1px solid var(--line); box-sizing:border-box;}
-  ul.children.s > li + li::before{top:-27px; height:calc(27px + 1.6em);}
-  ul.children.s > li:not(:last-child)::after{content:''; position:absolute; left:-26px; top:0; bottom:0; border-left:1px solid var(--line);}
+  ul.children.s > li + li::before{content:''; position:absolute; left:-26px; top:-13px; width:calc(50% + 26px); height:13px;
+    border-top:1px solid var(--line); border-right:1px solid var(--line); box-sizing:border-box;}
+  ul.children.s > li:not(:last-child)::after{content:''; position:absolute; left:-26px; top:-13px; bottom:-13px; border-left:1px solid var(--line);}
+  ul.children.s > li:first-child:not(:last-child)::after{top:-11px;}
 
   /* horizontal (tree) layout */
   ul.children.h{position:relative; padding-top:18px; display:flex; justify-content:center; align-items:flex-start;}
