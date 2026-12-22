@@ -2207,7 +2207,7 @@ function fromDirectory(saved){
   });
   const unders=new Map();   // 직함(예: 제1사무차장) → 그 사람의 칸. 부서의 "소속"이 여기에 매달린다
   const under=new Map();    // 칸 → 그 아래 인원수
-  const titleCard=(parent,m)=>{ const n=add(newNode({parent:parent.id, dept:c(m.rank), nm:c(m.name), ph:phone(m), tint:"g", childLayout:"h"}));
+  const titleCard=(parent,m,label)=>{ const n=add(newNode({parent:parent.id, dept:label||c(m.rank), nm:c(m.name), ph:phone(m), tint:"g", childLayout:"h"}));
     parent.children.push(n.id); return n; };
   // pick(팀명, 인원) → 그 팀이 매달릴 칸
   const flatTeams=(x,pick)=>x.teams.forEach((list,tname)=>{
@@ -2216,40 +2216,56 @@ function fromDirectory(saved){
     column(tn,rest);
   });
 
-  // ① 기관장단: 첫 책임자를 맨 위 칸에 올리고 나머지(차장 등)는 그 아래 직함 칸으로 둔다
-  //    자동: 첫 부서가 팀 없이 책임자급만으로 이뤄졌을 때(예: 처장·차장)
-  let exec=depts.find(x=>x.mode==="exec" && x.direct.length);
-  if(!exec){ const x=depts[0];
-    if(x && !x.mode && !x.teams.size && x.direct.length && x.direct.every(isHead)) exec=x; }
+  // ① 지휘부 부서: 팀 없이 책임자만 있는 부서(예: 처장, 제2사무차장) 또는 배치를 '기관장단'으로 지정한 부서.
+  //    첫 지휘부의 첫 책임자가 맨 위 칸, 나머지 지휘부 사람은 그 아래 직함 칸(차장 줄)이 된다.
+  //    부서 순서가 곧 구조: 차장 부서 다음에 오는 부서들은 다음 차장 부서가 나올 때까지 그 차장 밑으로 들어간다.
+  const isChief=x=>x.mode==="exec" ? x.direct.length>0
+    : (!x.mode && !x.teams.size && (x.direct.length===1 || (x.direct.length>0 && x.direct.every(isHead))));   // 한 사람뿐인 부서도 직함 칸으로 본다
+  const exec=depts.find(isChief);
   if(exec){
     total+=exec.n;
     const h=exec.direct.find(isHead)||exec.direct[0];
-    root.dept=c(h.rank)||company; root.nm=c(h.name); root.ph=phone(h); root.flr=c(exec.d.floor);
+    const single=exec.direct.length===1 && !HEAD_RANK.test(c(h.rank));
+    root.dept=(single ? c(exec.d.dept) : c(h.rank))||c(exec.d.dept)||company;
+    root.nm=c(h.name); root.ph=phone(h); root.flr=c(exec.d.floor);
     exec.direct.forEach(m=>{ if(m===h) return;
       const n=titleCard(root,m), k=c(m.rank);
       if(k && !unders.has(k)) unders.set(k,n); });
     flatTeams(exec,()=>root);
   }
+  let curKey="";
+  depts.forEach(x=>{
+    if(x===exec || x.mode==="hide") return;
+    if(!exec || !isChief(x)){ x.auto=curKey; return; }
+    x.chief=true; total+=x.n;
+    const single=x.direct.length===1;
+    x.direct.forEach(m=>{
+      const r=c(m.rank), k=single ? (c(x.d.dept)||r) : r;
+      const n=titleCard(root,m,k);
+      if(single){ n.flr=c(x.d.floor); if(r && r!==k && !HEAD_RANK.test(r)) n.ti=r; }
+      if(k && !unders.has(k)) unders.set(k,n);
+      if(k) curKey=k;
+    });
+    flatTeams(x,()=>root);
+  });
   const underNodes=new Set(unders.values());
   const count=(p,n)=>{ if(underNodes.has(p)) under.set(p,(under.get(p)||0)+n); };
 
   depts.forEach(x=>{
-    if(x===exec || x.mode==="hide") return;
+    if(x===exec || x.chief || x.mode==="hide") return;
     total+=x.n;
-    // 소속(차장 등)이 지정된 부서는 그 칸 아래로, 아니면 맨 위 칸 바로 아래로
-    // 소속(차장 등)이 지정된 부서는 그 칸 아래로.
-    // 차장 줄이 있는데 소속이 없는 부서(예: 비서실)는 처장에 바로 잇되 담당관·수석과 같은 줄에 서도록
+    // 소속: 직접 지정한 값(under) → 없으면 순서로 정해진 차장(auto). "-"는 맨 위 칸 직속.
+    // 차장 줄이 있는데 직속인 부서는 담당관·수석과 같은 줄에 서도록
     // 차장 줄 자리에 세로선만 있는 빈 칸을 하나 끼운다(필요할 때만 만든다)
-    let base=null;
-    const getBase=()=>{
-      if(base) return base;
-      base=unders.get(c(x.d.under));
-      if(!base){
-        if(unders.size){ base=add(newNode({parent:root.id, ghost:true, childLayout:"h"})); root.children.push(base.id); }
-        else base=root;
-      }
-      return base;
+    let none=null, base=null;
+    const getNone=()=>{
+      if(none) return none;
+      if(unders.size){ none=add(newNode({parent:root.id, ghost:true, childLayout:"h"})); root.children.push(none.id); }
+      else none=root;
+      return none;
     };
+    const resolve=(v,fallback)=> v==="-" ? getNone() : (unders.get(v) || fallback());
+    const getBase=()=> base || (base=resolve(c(x.d.under), ()=>unders.get(x.auto)||getNone()));
 
     // ② 팀 펼침: 묶음 칸을 만들지 않고 각 팀을 부서 행에 바로 세운다
     //    자동: 부서장 없이 팀마다 책임자가 있을 때(예: 전문위원실)
@@ -2258,7 +2274,7 @@ function fromDirectory(saved){
       x.direct.forEach(m=>{ titleCard(getBase(),m); count(getBase(),1); });
       // 팀(수석 등)마다 따로 지정한 소속이 있으면 그쪽으로, 없으면 부서의 소속으로
       const tu=(x.d.teamUnder && typeof x.d.teamUnder==="object") ? x.d.teamUnder : {};
-      flatTeams(x,(tname,list)=>{ const p=unders.get(c(tu[tname]))||getBase(); count(p,list.length); return p; });
+      flatTeams(x,(tname,list)=>{ const p=resolve(c(tu[tname]),getBase); count(p,list.length); return p; });
       return;
     }
 

@@ -9,7 +9,7 @@
 ## Tech Stack
 
 - 단일 HTML + 인라인 JS/CSS (`index.html`)
-- PWA (서비스워커 `service-worker.js`, 캐시명 `grooveplay-org-v12`)
+- PWA (서비스워커 `service-worker.js`, 캐시명 `grooveplay-org-v13`)
 - 외부: cdn.jsdelivr.net (폰트/라이브러리) — 서비스워커가 이 오리진만 추가로 캐시
 - 백업/복원 형식: JSON (외부 라이브러리 불필요)
 
@@ -35,5 +35,5 @@ python3 -m http.server 8000    # 로컬 확인 (SW 때문에 localhost/HTTPS 필
 - 연락처 앱의 백업 포맷은 XLSX가 아니라 **JSON** — 백신 오탐 회피 목적. 그대로 유지. (`print.html`의 데이터 입력기에는 옛 기구표 메이커의 xlsx 양식 내려받기·불러오기가 남아 있음)
 - `service-worker.js` 수정 시 `CACHE` 상수 버전 올려야 갱신됨.
 - `orgchart`(기구표 메이커)는 2026-12-22 이 리포의 `print.html`로 병합됨. 옛 주소 `mogoon.github.io/orgchart`는 `dir.grooveplay.net`으로 리다이렉트만 한다. 기구표 수정은 `print.html`에서 할 것.
-- `print.html`은 열 때마다 `localStorage`의 연락처 데이터(`grooveplay_org_v2`, `grooveplay_company_v1`)로 기구표 구조를 새로 만든다(`fromDirectory`). 용지·글자 크기·색·메모(meta, footer)만 `orgchart:v3`에서 이어받는다. 책임자는 멤버의 `lead`(boolean, 없으면 직급 접미 `HEAD_RANK`로 추정), 부서 배치는 부서의 `chart`(`''`=자동/`normal`/`exec`/`flat`/`hide`)와 `floor`, 상위 직함 `under`(기관장단의 직함 문자열, 예: `제1사무차장`)를 따른다. 팀 펼침 부서는 팀별 소속 `teamUnder`(`{팀명: 직함}`)가 부서의 `under`보다 우선한다. 이 필드들은 `index.html`의 편집 창에서 입력하고 백업 JSON에도 포함된다.
+- `print.html`은 열 때마다 `localStorage`의 연락처 데이터(`grooveplay_org_v2`, `grooveplay_company_v1`)로 기구표 구조를 새로 만든다(`fromDirectory`). 용지·글자 크기·색·메모(meta, footer)만 `orgchart:v3`에서 이어받는다. 책임자는 멤버의 `lead`(boolean, 없으면 직급 접미 `HEAD_RANK`로 추정), 부서 배치는 부서의 `chart`(`''`=자동/`normal`/`exec`/`flat`/`hide`)와 `floor`, 상위 직함 `under`(기관장단의 직함 문자열, 예: `제1사무차장`)를 따른다. 팀 펼침 부서는 팀별 소속 `teamUnder`(`{팀명: 직함}`)가 부서의 `under`보다 우선한다. 소속의 기본값은 부서 순서로 정해진다: 한 사람뿐이거나 책임자만 있는 부서(지휘부)가 직함 칸이 되고 뒤따르는 부서가 그 밑에 든다. `under`/`teamUnder`는 예외만 저장하며 `-`는 맨 위 칸 직속. 같은 규칙이 `index.html`의 `chartPlan()`과 `print.html`의 `fromDirectory()`에 각각 있으니 함께 고칠 것. 이 필드들은 `index.html`의 편집 창에서 입력하고 백업 JSON에도 포함된다.
 - `index.html`·`print.html`을 고치면 `CACHE` 버전을 올려야 기존 사용자에게 반영된다(캐시 우선).

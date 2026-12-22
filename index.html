@@ -548,31 +548,31 @@ function render(){
   list.classList.toggle('erail',railMode);
   let box=list;
   if(railMode){
-    const titles=execTitles(), exd=execDept();
+    const plan=chartPlan(), titles=plan.titles;
     const side=document.createElement('div');
     side.className='side';
     side.innerHTML=`
       <nav class="rail-list">
         ${titles.length?`<div class="rail-under">
-          <div class="rail-hint">차장을 누르면 그 밑에 둘 부서·수석을 여러 개 한 번에 고를 수 있습니다. 하나씩 끌어다 놓아도 됩니다.</div>
+          <div class="rail-hint">차장 부서 다음에 놓인 부서는 자동으로 그 차장 밑에 들어갑니다. 예외만 차장을 눌러 고르거나 끌어다 놓으세요.</div>
           ${titles.map(t=>`<div class="uchip" data-under="${esc(t.rank)}">${esc(t.rank)} ${esc(t.name)}</div>`).join('')}
-          <div class="uchip none" data-under="">소속 없음</div>
+          <div class="uchip none" data-under="">맨 위 칸 직속</div>
         </div>`:''}
         <div class="rail-hint">이름카드를 끌어 부서나 팀에 놓으면 이동합니다.</div>
         ${ORG.map((d,i)=>{
-          const canU = titles.length && d!==exd;          // 기관장단 부서 자신은 소속을 갖지 않음
+          const canU = titles.length && !plan.chiefs.has(d) && d.chart!=='hide';   // 지휘부 부서 자신은 소속을 갖지 않음
+          const du = canU ? plan.deptUnder(d) : '';
           const flat = canU && isFlatDept(d);              // 팀 펼침 부서는 팀(수석)마다 소속 지정 가능
-          const tu = d.teamUnder||{};
           return `
         <button class="ri" data-di="${i}" ${canU?'draggable="true"':''}>
           <span class="dot" style="--av:${colorFor(d.dept||'?')}"></span>
           <span class="rn">${esc(d.dept)}</span>
-          ${canU&&!flat&&d.under?`<span class="ut" title="${esc(d.under)}">${esc(d.under)}</span>`:''}
+          ${canU&&!flat&&du?`<span class="ut" title="${esc(du)}">${esc(du)}</span>`:''}
           <span class="rc">${d.members.length}</span>
         </button>${teamCounts(d).map(([t,n])=>`
         <button class="rt" data-di="${i}" data-team="${esc(t)}" ${flat?'draggable="true"':''}>
           <span class="tn">${esc(t)}</span>
-          ${flat&&(tu[t]||d.under)?`<span class="ut" title="${esc(tu[t]||d.under)}">${esc(tu[t]||d.under)}</span>`:''}
+          ${flat&&plan.teamUnder(d,t)?`<span class="ut" title="${esc(plan.teamUnder(d,t))}">${esc(plan.teamUnder(d,t))}</span>`:''}
           <span class="rc">${n}</span>
         </button>`).join('')}`; }).join('')}
       </nav>
@@ -847,22 +847,17 @@ list.addEventListener('drop',e=>{
 });
 list.addEventListener('dragend',cleanupDrag);
 
-// 소속 지정: 일반 부서는 d.under, 팀 펼침 부서는 팀(수석)마다 d.teamUnder[팀명]
-// 팀 펼침 부서에 남아 있는 부서 단위 소속을 팀별 값으로 내려 적는다
-function pushDownUnder(d){
-  const tu=Object.assign({}, d.teamUnder);
-  if(d.under){ teamCounts(d).forEach(([t])=>{ if(!tu[t]) tu[t]=d.under; }); d.under=''; }
-  d.teamUnder=tu;
-}
+// 소속 지정. u는 놓일 직함('' = 맨 위 칸 직속).
+// 부서 순서로 정해지는 값과 같으면 따로 저장하지 않아(자동), 순서를 바꾸면 따라 움직인다
 function applyDeptUnder(d,u){
-  if(isFlatDept(d)){
-    const tu={}; if(u) teamCounts(d).forEach(([t])=>{ tu[t]=u; });
-    d.teamUnder=tu; d.under='';
-  }else d.under=u;
+  const au=chartPlan().auto.get(d)||'';
+  d.under = u===au ? '' : (u||'-');
+  if(isFlatDept(d)) d.teamUnder={};
 }
 function applyTeamUnder(d,team,u){
-  pushDownUnder(d);
-  if(u) d.teamUnder[team]=u; else delete d.teamUnder[team];
+  const tu=Object.assign({}, d.teamUnder);
+  if(u===chartPlan().deptUnder(d)) delete tu[team]; else tu[team]=u||'-';
+  d.teamUnder=tu;
 }
 function setUnder(ctx,u){
   const d=ORG[ctx.di]; if(!d) return;
@@ -874,13 +869,12 @@ function setUnder(ctx,u){
 const uMask=document.getElementById('uMask'), uWho=document.getElementById('uWho'), uList=document.getElementById('uList');
 // 차장 밑에 둘 수 있는 단위: 일반 부서는 부서째, 팀 펼침 부서는 팀(수석)마다
 function underUnits(){
-  const exd=execDept(), out=[];
+  const plan=chartPlan(), out=[];
   ORG.forEach((d,di)=>{
-    if(d===exd) return;
+    if(plan.chiefs.has(d) || d.chart==='hide') return;
     if(isFlatDept(d)){
-      const tu=d.teamUnder||{};
-      teamCounts(d).forEach(([t,n])=>out.push({di, team:t, group:d.dept, label:t, n, cur:tu[t]||d.under||''}));
-    }else out.push({di, team:null, group:'', label:d.dept, n:d.members.length, cur:d.under||''});
+      teamCounts(d).forEach(([t,n])=>out.push({di, team:t, group:d.dept, label:t, n, cur:plan.teamUnder(d,t)}));
+    }else out.push({di, team:null, group:'', label:d.dept, n:d.members.length, cur:plan.deptUnder(d)});
   });
   return out;
 }
@@ -896,7 +890,7 @@ function renderUnderList(){
 }
 function openUnder(rank){
   const ts=execTitles();
-  if(!ts.length){ alert('처장·차장처럼 책임자만 있는 부서를 맨 위에 두면, 그 부서의 차장 밑으로 다른 부서를 지정할 수 있습니다.'); return; }
+  if(!ts.length){ alert('처장, 차장처럼 책임자 한 사람만 있는 부서를 만들어 두면 그 차장 밑으로 다른 부서를 지정할 수 있습니다.'); return; }
   uWho.innerHTML=ts.map(t=>`<option value="${esc(t.rank)}">${esc(t.rank)} ${esc(t.name)}</option>`).join('');
   uWho.value = ts.some(t=>t.rank===rank) ? rank : ts[0].rank;
   renderUnderList();
@@ -913,7 +907,7 @@ document.getElementById('uSave').onclick=()=>{
     const to = cb.checked ? r : (u.cur===r ? '' : null);   // 체크 → 이 사람 밑, 풀림 → 소속 없음, 그 외는 그대로
     if(to===null || to===u.cur) return;
     const d=ORG[u.di];
-    if(u.team===null) d.under=to; else applyTeamUnder(d,u.team,to);
+    if(u.team===null) applyDeptUnder(d,to); else applyTeamUnder(d,u.team,to);
   });
   save(); closeUnder(); render();
 };
@@ -1054,23 +1048,43 @@ const dMask=document.getElementById('dMask');
 const dName=document.getElementById('dName');
 const dFloor=document.getElementById('dFloor'), dChart=document.getElementById('dChart');
 const dUnder=document.getElementById('dUnder');
-// 기관장단 부서(배치가 '기관장단'이거나, 자동일 때 팀 없이 책임자만 있는 첫 부서)
-function execDept(){
-  const ex=ORG.find(d=>d.chart==='exec' && d.members.some(m=>!(m.team||'').trim()));
-  if(ex) return ex;
-  const f=ORG[0];
-  if(f && !f.chart && f.members.length && f.members.every(m=>!(m.team||'').trim() && isLead(m))) return f;
-  return null;
+// ---- 기구표 구조 (print.html의 fromDirectory와 같은 규칙) ----
+// 지휘부 부서: 팀 없이 책임자만 있는 부서(예: 처장, 제2사무차장) 또는 배치를 '기관장단'으로 지정한 부서
+function isChiefDept(d){
+  const direct=d.members.filter(m=>!(m.team||'').trim());
+  if(d.chart==='exec') return direct.length>0;
+  // 한 사람뿐인 부서도 직함 칸으로 본다
+  return !d.chart && d.members.length>0 && direct.length===d.members.length && (d.members.length===1 || d.members.every(isLead));
 }
-// 기관장 바로 아래 직함들(예: 제1사무차장) — 다른 부서의 '소속'으로 고를 수 있다
-function execTitles(){
-  const ex=execDept(); if(!ex) return [];
-  const direct=ex.members.filter(m=>!(m.team||'').trim());
-  const top=direct.find(isLead)||direct[0];
-  const seen=new Set();
-  return direct.filter(m=>m!==top && (m.rank||'').trim() && !seen.has(m.rank.trim()) && seen.add(m.rank.trim()))
-               .map(m=>({rank:m.rank.trim(), name:m.name||''}));
+// 부서 순서가 곧 구조: 차장 부서 다음에 오는 부서들은 다음 차장 부서가 나올 때까지 그 차장 밑.
+// titles: 차장 줄의 직함들, auto: 부서 → 순서로 정해진 직함, chiefs: 지휘부 부서들
+function chartPlan(){
+  const titles=[], seen=new Set(), auto=new Map(), chiefs=new Set();
+  const addT=(k,name)=>{ if(k && !seen.has(k)){ seen.add(k); titles.push({rank:k, name:name||''}); } };
+  const first=ORG.find(isChiefDept);
+  if(first){
+    chiefs.add(first);
+    const direct=first.members.filter(m=>!(m.team||'').trim());
+    const top=direct.find(isLead)||direct[0];
+    direct.forEach(m=>{ if(m!==top) addT((m.rank||'').trim(), m.name); });
+  }
+  let cur='';
+  ORG.forEach(d=>{
+    if(d===first || d.chart==='hide') return;
+    if(!first || !isChiefDept(d)){ auto.set(d,cur); return; }
+    chiefs.add(d);
+    const direct=d.members.filter(m=>!(m.team||'').trim());
+    direct.forEach(m=>{
+      const r=(m.rank||'').trim(), k=direct.length===1 ? ((d.dept||'').trim()||r) : r;
+      addT(k,m.name); if(k) cur=k;
+    });
+  });
+  const has=k=>seen.has(k);
+  const deptUnder=d=>{ const u=(d.under||'').trim(); return u==='-' ? '' : (has(u) ? u : (auto.get(d)||'')); };
+  const teamUnder=(d,t)=>{ const u=((d.teamUnder||{})[t]||'').trim(); return u==='-' ? '' : (has(u) ? u : deptUnder(d)); };
+  return {titles, auto, chiefs, deptUnder, teamUnder};
 }
+function execTitles(){ return chartPlan().titles; }
 // 기구표에서 '팀 펼침'으로 그려지는 부서(부서 칸 없이 팀이 담당관 줄에 섬) — print.html과 같은 규칙
 function isFlatDept(d){
   if(d.chart==='flat') return true;
@@ -1079,14 +1093,17 @@ function isFlatDept(d){
   d.members.forEach(m=>{ const t=(m.team||'').trim(); if(!t){direct++;return;} teams.set(t,(teams.get(t)||false)||isLead(m)); });
   return !direct && teams.size>0 && [...teams.values()].every(Boolean);
 }
-function fillUnder(cur){
-  const ts=execTitles(); cur=cur||'';
-  let h='<option value="">없음 — 맨 위 칸 바로 아래</option>'+
+function fillUnder(cur,d){
+  const plan=chartPlan(), ts=plan.titles; cur=cur||'';
+  const au=d ? (plan.auto.get(d)||'') : '';
+  let h=`<option value="">자동 — 부서 순서대로${d ? ' (지금: '+esc(au||'맨 위 칸 바로 아래')+')' : ''}</option>`+
+    '<option value="-">없음 — 맨 위 칸 바로 아래</option>'+
     ts.map(t=>`<option value="${esc(t.rank)}">${esc(t.rank)} ${esc(t.name)}</option>`).join('');
-  if(cur && !ts.some(t=>t.rank===cur)) h+=`<option value="${esc(cur)}">${esc(cur)} (현재 없음)</option>`;
+  if(cur && cur!=='-' && !ts.some(t=>t.rank===cur)) h+=`<option value="${esc(cur)}">${esc(cur)} (현재 없음)</option>`;
   dUnder.innerHTML=h; dUnder.value=cur;
-  document.getElementById('dUnderHint').textContent = ts.length ? '' :
-    '기관장단 부서에 기관장 외의 사람(예: 차장)이 있으면 여기서 고를 수 있습니다.';
+  document.getElementById('dUnderHint').textContent = ts.length
+    ? '차장 부서 다음에 놓인 부서는 따로 고르지 않아도 그 차장 밑으로 들어갑니다.'
+    : '차장처럼 책임자 한 사람만 있는 부서를 만들고 그 아래에 부서를 놓으면 자동으로 그 밑에 들어갑니다.';
 }
 function openDeptAdd(){
   dEditRef=null;
@@ -1101,7 +1118,7 @@ function openDeptEdit(di){
   document.getElementById('dDelete').style.display='block';
   dName.value=ORG[di].dept; dFloor.value=ORG[di].floor||''; dChart.value=ORG[di].chart||'';
   if(dChart.value!==(ORG[di].chart||'')) dChart.value='';
-  fillUnder(ORG[di].under);
+  fillUnder(ORG[di].under, ORG[di]);
   dMask.classList.add('show'); dName.focus();
 }
 function closeDept(){ dMask.classList.remove('show'); }
@@ -1112,7 +1129,10 @@ document.getElementById('dSave').onclick=()=>{
   if(!nm){ alert('부서명을 입력하세요.'); return; }
   const d = dEditRef===null ? {dept:nm, members:[]} : ORG[dEditRef];
   d.dept=nm; d.floor=dFloor.value.trim(); d.chart=dChart.value;
-  if(dUnder.value!==(d.under||'')) applyDeptUnder(d,dUnder.value);
+  if(dUnder.value!==(d.under||'')){
+    if(dUnder.value==='') d.under='';
+    else applyDeptUnder(d, dUnder.value==='-' ? '' : dUnder.value);
+  }
   if(dEditRef===null) ORG.push(d);
   save(); closeDept(); render();
 };
