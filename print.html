@@ -407,6 +407,7 @@
         <span class="tb-cap">글씨 크기</span>
         <button class="tb" id="btnFontDown" title="문서 전체 글씨 작게">전체 가－</button>
         <button class="tb" id="btnFontUp" title="문서 전체 글씨 크게">전체 가＋</button>
+        <span class="tb-cap" id="fontPct" title="전체 글씨 배율 · 용지에 찍히는 이름 글씨 크기"></span>
         <button class="tb" data-act="rowFontDown" title="선택한 칸/영역 글씨 작게">선택 가－</button>
         <button class="tb" data-act="rowFontUp" title="선택한 칸/영역 글씨 크게">선택 가＋</button>
       </div>
@@ -1785,11 +1786,33 @@ function adjustFont(delta){
   }
   save();
 }
+// 용지에 실제로 찍히는 이름 글씨 크기(pt) — 글씨 배율 × 용지 맞춤 축소
+function paperNamePt(){
+  const nm=document.querySelector("#fit .card .nm"); if(!nm) return 0;
+  const sc=parseFloat((fitEl.style.transform.match(/scale\(([\d.]+)\)/)||[0,1])[1])||1;
+  return parseFloat(getComputedStyle(nm).fontSize)*sc*0.75;
+}
+function showFontPct(note){
+  const el=document.getElementById("fontPct"); if(!el) return;
+  const pt=paperNamePt();
+  el.textContent=Math.round((state.meta.font||1)*100)+"%"+(pt?" · 이름 "+pt.toFixed(1)+"pt":"")+(note?" · "+note:"");
+  el.style.color=note?"#c0392b":"";
+}
 function bumpFont(delta){
-  let m = (state.meta.font||1) + delta;
+  fitContent();
+  const before=state.meta.font||1, ptBefore=paperNamePt();
+  let m = before + delta;
   m = Math.max(.5, Math.min(3, Math.round(m*100)/100));
   state.meta.font = m;
-  render(); if(selId) selectNode(selId); save();
+  render(); fitContent(); if(selId) selectNode(selId);   // 맞춤 축소는 다음 프레임이라 여기서 바로 한 번
+  // 키웠는데 용지에서는 오히려 작아지면(줄바꿈으로 칸이 길어져 전체가 더 축소됨) 되돌린다
+  if(delta>0 && ptBefore && paperNamePt() < ptBefore-0.01){
+    state.meta.font = before;
+    render(); fitContent(); if(selId) selectNode(selId);
+    showFontPct("용지가 꽉 차 더 키울 수 없음");
+    return;
+  }
+  save(); showFontPct(m===before ? (delta>0?"최대":"최소") : "");
 }
 document.getElementById("btnFontUp").addEventListener("click",()=>bumpFont(.1));
 document.getElementById("btnFontDown").addEventListener("click",()=>bumpFont(-.1));
@@ -2462,7 +2485,8 @@ function fromDirectory(saved){
   pageRule();
   render();
   selectNode(state.rootId);
-  requestAnimationFrame(()=>{ layoutPage(); fitToViewport(); });
+  requestAnimationFrame(()=>{ layoutPage(); fitToViewport(); showFontPct(); });
+  setTimeout(()=>{ fitContent(); showFontPct(); }, 400);   // 화면이 가려져 있으면 위 프레임이 늦게 돈다
   if(gen) save();
 })();
 
