@@ -195,6 +195,12 @@
     margin:0;cursor:pointer;background:var(--field);border-radius:13px;padding:12px 13px}
   .fld .chk input{width:18px;height:18px;padding:0;flex:none;accent-color:var(--accent);box-shadow:none}
   .fld .hint{font-size:11.5px;color:var(--sub);margin-top:5px;line-height:1.45}
+  .ulist{display:flex;flex-direction:column;gap:6px;max-height:52vh;overflow:auto;margin-bottom:6px}
+  .ulist .chk{font-size:14px}
+  .ulist .un{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ulist .uo{font-size:10.5px;font-weight:700;color:var(--sub);background:var(--surface);padding:2px 7px;border-radius:999px;flex:none}
+  .ulist .uc{font-size:11px;font-weight:700;color:var(--sub);flex:none}
+  .ulist .ug{font-size:11.5px;font-weight:700;color:var(--sub);padding:8px 4px 0}
   .m .ld{font-size:10.5px;color:var(--ok);background:var(--ok-soft);padding:1.5px 7px;border-radius:999px;font-weight:700}
   .sheet-btns{display:flex;gap:8px;margin-top:10px}
   .sheet-btns button{flex:1;padding:14px;border-radius:14px;font-size:15px;font-weight:700;
@@ -243,6 +249,8 @@
     .rail-under .rail-hint{padding:0 9px 2px}
     .uchip{padding:9px 12px;border-radius:11px;background:var(--field);font-size:12.5px;font-weight:700;
       border:1.5px dashed transparent}
+    .uchip:not(.none){cursor:pointer}
+    .uchip:not(.none):hover{background:var(--press)}
     .uchip.none{font-weight:600;color:var(--sub)}
     .uchip.dz-into{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
     .rail-list .ut{font-size:10px;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:1.5px 6px;
@@ -306,6 +314,7 @@
     </div>
     <div class="toolbar">
       <button class="tbtn" id="addDept" style="display:none"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>부서 추가</button>
+      <button class="tbtn" id="underBtn" style="display:none" title="차장 밑에 담당관·수석·실장을 여러 개 한 번에 지정"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v6M5 21v-6h14v6M12 9v6"/><circle cx="12" cy="3" r="1"/></svg>소속 지정</button>
       <button class="tbtn" id="exportBtn"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12m0 0l-5-5m5 5l5-5"/><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/></svg>백업(JSON)</button>
       <button class="tbtn" id="importBtn"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V3m0 0L7 8m5-5l5 5"/><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/></svg>복원(JSON)</button>
       <button class="tbtn" id="printBtn" title="현재 조직도로 기구표를 만들어 A3/A4로 인쇄"><svg class="i" viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>인쇄(기구표)</button>
@@ -335,6 +344,20 @@
       <button class="b-del" id="mDelete" style="display:none">삭제</button>
       <button class="b-cancel" id="mCancel">취소</button>
       <button class="b-save" id="mSave">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 소속 지정 모달: 차장 한 명 밑에 여러 부서·수석을 한 번에 -->
+<div class="mask" id="uMask">
+  <div class="sheet">
+    <h3>소속 지정</h3>
+    <div class="fld"><label>윗사람</label><select id="uWho"></select>
+      <div class="hint">이 사람 밑에 둘 담당관·수석·실장을 모두 체크하세요. 체크를 풀면 소속이 없어집니다.</div></div>
+    <div class="fld ulist" id="uList"></div>
+    <div class="sheet-btns">
+      <button class="b-cancel" id="uCancel">취소</button>
+      <button class="b-save" id="uSave">저장</button>
     </div>
   </div>
 </div>
@@ -531,7 +554,7 @@ function render(){
     side.innerHTML=`
       <nav class="rail-list">
         ${titles.length?`<div class="rail-under">
-          <div class="rail-hint">부서나 수석(팀)을 끌어 차장에 놓으면 기구표에서 그 밑으로 들어갑니다.</div>
+          <div class="rail-hint">차장을 누르면 그 밑에 둘 부서·수석을 여러 개 한 번에 고를 수 있습니다. 하나씩 끌어다 놓아도 됩니다.</div>
           ${titles.map(t=>`<div class="uchip" data-under="${esc(t.rank)}">${esc(t.rank)} ${esc(t.name)}</div>`).join('')}
           <div class="uchip none" data-under="">소속 없음</div>
         </div>`:''}
@@ -544,12 +567,12 @@ function render(){
         <button class="ri" data-di="${i}" ${canU?'draggable="true"':''}>
           <span class="dot" style="--av:${colorFor(d.dept||'?')}"></span>
           <span class="rn">${esc(d.dept)}</span>
-          ${canU&&d.under?`<span class="ut" title="${esc(d.under)}">${esc(d.under)}</span>`:''}
+          ${canU&&!flat&&d.under?`<span class="ut" title="${esc(d.under)}">${esc(d.under)}</span>`:''}
           <span class="rc">${d.members.length}</span>
         </button>${teamCounts(d).map(([t,n])=>`
         <button class="rt" data-di="${i}" data-team="${esc(t)}" ${flat?'draggable="true"':''}>
           <span class="tn">${esc(t)}</span>
-          ${flat&&tu[t]?`<span class="ut" title="${esc(tu[t])}">${esc(tu[t])}</span>`:''}
+          ${flat&&(tu[t]||d.under)?`<span class="ut" title="${esc(tu[t]||d.under)}">${esc(tu[t]||d.under)}</span>`:''}
           <span class="rc">${n}</span>
         </button>`).join('')}`; }).join('')}
       </nav>
@@ -652,6 +675,7 @@ function render(){
     rl.style.maxHeight=`calc(100vh - ${off+16}px)`;
     rl.scrollTop=railScroll;
     list.querySelectorAll('.dept,.team-head').forEach(el=>{ el.style.scrollMarginTop=off+'px'; });
+    rl.querySelectorAll('.uchip:not(.none)').forEach(c=>{ c.onclick=()=>openUnder(c.dataset.under); });
     rl.querySelectorAll('.rt').forEach(b=>{
       b.onclick=()=>{
         const t=[...list.querySelectorAll(`.dept[data-di="${b.dataset.di}"] .team-head`)]
@@ -823,16 +847,77 @@ list.addEventListener('drop',e=>{
 });
 list.addEventListener('dragend',cleanupDrag);
 
-// 소속 지정: 부서는 d.under, 팀(수석)은 d.teamUnder[팀명]
+// 소속 지정: 일반 부서는 d.under, 팀 펼침 부서는 팀(수석)마다 d.teamUnder[팀명]
+// 팀 펼침 부서에 남아 있는 부서 단위 소속을 팀별 값으로 내려 적는다
+function pushDownUnder(d){
+  const tu=Object.assign({}, d.teamUnder);
+  if(d.under){ teamCounts(d).forEach(([t])=>{ if(!tu[t]) tu[t]=d.under; }); d.under=''; }
+  d.teamUnder=tu;
+}
+function applyDeptUnder(d,u){
+  if(isFlatDept(d)){
+    const tu={}; if(u) teamCounts(d).forEach(([t])=>{ tu[t]=u; });
+    d.teamUnder=tu; d.under='';
+  }else d.under=u;
+}
+function applyTeamUnder(d,team,u){
+  pushDownUnder(d);
+  if(u) d.teamUnder[team]=u; else delete d.teamUnder[team];
+}
 function setUnder(ctx,u){
   const d=ORG[ctx.di]; if(!d) return;
-  if(ctx.type==='dept'){ d.under=u; }
-  else{
-    d.teamUnder=Object.assign({}, d.teamUnder);
-    if(u) d.teamUnder[ctx.team]=u; else delete d.teamUnder[ctx.team];
-  }
+  if(ctx.type==='dept') applyDeptUnder(d,u); else applyTeamUnder(d,ctx.team,u);
   save(); render();
 }
+
+// ---------- 소속 지정 창 (여러 개 한 번에) ----------
+const uMask=document.getElementById('uMask'), uWho=document.getElementById('uWho'), uList=document.getElementById('uList');
+// 차장 밑에 둘 수 있는 단위: 일반 부서는 부서째, 팀 펼침 부서는 팀(수석)마다
+function underUnits(){
+  const exd=execDept(), out=[];
+  ORG.forEach((d,di)=>{
+    if(d===exd) return;
+    if(isFlatDept(d)){
+      const tu=d.teamUnder||{};
+      teamCounts(d).forEach(([t,n])=>out.push({di, team:t, group:d.dept, label:t, n, cur:tu[t]||d.under||''}));
+    }else out.push({di, team:null, group:'', label:d.dept, n:d.members.length, cur:d.under||''});
+  });
+  return out;
+}
+function renderUnderList(){
+  const r=uWho.value; let g='';
+  uList.innerHTML=underUnits().map((u,i)=>{
+    const head = u.group && u.group!==g ? `<div class="ug">${esc(u.group)}</div>` : '';
+    g=u.group;
+    return head+`<label class="chk"><input type="checkbox" data-i="${i}" ${u.cur===r?'checked':''}>
+      <span class="un">${esc(u.label)}</span>
+      ${u.cur&&u.cur!==r?`<span class="uo">${esc(u.cur)}</span>`:''}<span class="uc">${u.n}</span></label>`;
+  }).join('') || '<div class="hint">지정할 부서가 없습니다.</div>';
+}
+function openUnder(rank){
+  const ts=execTitles();
+  if(!ts.length){ alert('처장·차장처럼 책임자만 있는 부서를 맨 위에 두면, 그 부서의 차장 밑으로 다른 부서를 지정할 수 있습니다.'); return; }
+  uWho.innerHTML=ts.map(t=>`<option value="${esc(t.rank)}">${esc(t.rank)} ${esc(t.name)}</option>`).join('');
+  uWho.value = ts.some(t=>t.rank===rank) ? rank : ts[0].rank;
+  renderUnderList();
+  uMask.classList.add('show');
+}
+function closeUnder(){ uMask.classList.remove('show'); }
+uWho.addEventListener('change',renderUnderList);
+document.getElementById('uCancel').onclick=closeUnder;
+uMask.addEventListener('click',e=>{ if(e.target===uMask) closeUnder(); });
+document.getElementById('uSave').onclick=()=>{
+  const r=uWho.value, units=underUnits();
+  uList.querySelectorAll('input[type=checkbox]').forEach(cb=>{
+    const u=units[+cb.dataset.i]; if(!u) return;
+    const to = cb.checked ? r : (u.cur===r ? '' : null);   // 체크 → 이 사람 밑, 풀림 → 소속 없음, 그 외는 그대로
+    if(to===null || to===u.cur) return;
+    const d=ORG[u.di];
+    if(u.team===null) d.under=to; else applyTeamUnder(d,u.team,to);
+  });
+  save(); closeUnder(); render();
+};
+document.getElementById('underBtn').onclick=()=>openUnder();
 
 function dropMember(e){
   const src=dragCtx;
@@ -1026,7 +1111,8 @@ document.getElementById('dSave').onclick=()=>{
   const nm=dName.value.trim();
   if(!nm){ alert('부서명을 입력하세요.'); return; }
   const d = dEditRef===null ? {dept:nm, members:[]} : ORG[dEditRef];
-  d.dept=nm; d.floor=dFloor.value.trim(); d.chart=dChart.value; d.under=dUnder.value;
+  d.dept=nm; d.floor=dFloor.value.trim(); d.chart=dChart.value;
+  if(dUnder.value!==(d.under||'')) applyDeptUnder(d,dUnder.value);
   if(dEditRef===null) ORG.push(d);
   save(); closeDept(); render();
 };
@@ -1047,6 +1133,7 @@ editToggle.onclick=()=>{
   applyEditIcon();
   addDeptBtn.style.display=editMode?'inline-flex':'none';
   resetBtn.style.display=editMode?'inline-flex':'none';
+  document.getElementById('underBtn').style.display=editMode?'inline-flex':'none';
   coTitle.classList.toggle('editable',editMode);
   list.classList.toggle('editing',editMode);
   render();
