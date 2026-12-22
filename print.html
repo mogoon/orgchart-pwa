@@ -1074,6 +1074,8 @@ function childrenHTML(node, depth){
   const inner = node.children.map(cid=>{
     const c = state.nodes[cid];
     if(!c) return "";
+    // 단(행) 묶음: 칸 없이 안의 묶음들만 옆으로 나란히 그린다(깊이는 그대로)
+    if(c.row) return `<li class="node srow">${childrenHTML(c, depth||0)}</li>`;
     return `<li class="node ${alignCls(c)}">${cardHTML(c,cd)}${childrenHTML(c,cd)}</li>`;
   }).join("");
   return `<ul class="children ${cls}">${inner}</ul>`;
@@ -1760,6 +1762,8 @@ function setPaper(p){
 }
 document.getElementById("btnOrient").addEventListener("click",()=>{
   setOrient(state.meta.orient==="portrait"?"landscape":"portrait"); fitToViewport();
+  // 상하 배치는 용지 방향에 따라 단 수가 달라지므로 다시 만든다
+  if(state.nodes[state.rootId].childLayout==="s") Promise.resolve(save()).then(()=>location.reload());
 });
 document.getElementById("btnPaper").addEventListener("click",()=>{
   setPaper((state.meta.paper||"A4")==="A4"?"A3":"A4"); fitToViewport();
@@ -2401,7 +2405,29 @@ function fromDirectory(saved){
   // 따로 고르지 않았으면 차장이 둘 이상이고 인원이 많을 때 자동으로 켠다
   const blocks=root.children.length;
   const stack = blocks>=2 && unders.size>=1 && (meta.stack==="on" || (meta.stack!=="off" && unders.size>=2 && total>120));
-  if(stack) root.childLayout="s";
+  if(stack){
+    // 묶음들을 순서대로 몇 개의 단으로 나눈다. 가로 용지는 2단, 세로 용지는 묶음마다 한 단.
+    // 가장 넓은 단이 최소가 되도록 나눠 종이를 고르게 채운다
+    const cols=n=>(!n.children.length || n.childLayout==="v") ? 1 : n.children.reduce((a,id)=>a+cols(nodes[id]),0);
+    const ids=root.children.slice(), w=ids.map(id=>cols(nodes[id]));
+    const R=Math.min(ids.length, meta.orient==="portrait" ? ids.length : 2);
+    let best=null;
+    const cut=(start,left,acc)=>{
+      if(left===1){ const rows=acc.concat([[start,ids.length]]);
+        const mx=Math.max(...rows.map(([a,b])=>w.slice(a,b).reduce((x,y)=>x+y,0)));
+        if(!best || mx<best.mx) best={mx,rows};
+        return; }
+      for(let e=start+1; e<=ids.length-(left-1); e++) cut(e,left-1,acc.concat([[start,e]]));
+    };
+    cut(0,R,[]);
+    root.childLayout="s";
+    root.children=best.rows.map(([a,b])=>{
+      const row=add(newNode({parent:root.id, row:true, childLayout:"h"}));
+      row.children=ids.slice(a,b);
+      row.children.forEach(id=>{ nodes[id].parent=row.id; });
+      return row.id;
+    });
+  }
   const auto=company+" 기구표";
   if(!meta.title || meta.title===meta.autoTitle) meta.title=auto;
   meta.autoTitle=auto;
