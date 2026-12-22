@@ -191,6 +191,11 @@
   .fld input:focus,.fld select:focus,.fld textarea:focus{
     box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent)}
   .fld textarea{resize:vertical;min-height:56px}
+  .fld .chk{display:flex;align-items:center;gap:9px;font-size:14.5px;color:var(--text);font-weight:600;
+    margin:0;cursor:pointer;background:var(--field);border-radius:13px;padding:12px 13px}
+  .fld .chk input{width:18px;height:18px;padding:0;flex:none;accent-color:var(--accent);box-shadow:none}
+  .fld .hint{font-size:11.5px;color:var(--sub);margin-top:5px;line-height:1.45}
+  .m .ld{font-size:10.5px;color:var(--ok);background:var(--ok-soft);padding:1.5px 7px;border-radius:999px;font-weight:700}
   .sheet-btns{display:flex;gap:8px;margin-top:10px}
   .sheet-btns button{flex:1;padding:14px;border-radius:14px;font-size:15px;font-weight:700;
     cursor:pointer;border:none;font-family:inherit;transition:transform .1s}
@@ -309,6 +314,8 @@
     <div class="fld"><label>팀 <span style="color:var(--sub2);font-weight:400">(선택 · 비우면 부서 직속)</span></label><input id="fTeam" placeholder="예: 서버팀" list="teamList"><datalist id="teamList"></datalist></div>
     <div class="fld"><label>이름</label><input id="fName" placeholder="예: 홍길동"></div>
     <div class="fld"><label>직급</label><input id="fRank" placeholder="예: 과장"></div>
+    <div class="fld"><label class="chk"><input type="checkbox" id="fLead">책임자 (부서장 · 팀장)</label>
+      <div class="hint">기구표에서 칸 머리에 올라갑니다. 팀이 비어 있으면 부서장, 팀이 있으면 그 팀의 팀장입니다.</div></div>
     <div class="fld"><label>핸드폰</label><input id="fMobile" placeholder="예: 010-0000-0000" inputmode="tel"></div>
     <div class="fld"><label>내선번호</label><input id="fExt" placeholder="예: 101" inputmode="numeric"></div>
     <div class="fld"><label>담당 업무</label><textarea id="fDuty" placeholder="예: 인사·채용, 근태 관리"></textarea></div>
@@ -325,6 +332,17 @@
   <div class="sheet">
     <h3 id="dTitle">부서 추가</h3>
     <div class="fld"><label>부서명</label><input id="dName" placeholder="예: 경영지원실"></div>
+    <div class="fld"><label>층 <span style="color:var(--sub2);font-weight:400">(선택 · 기구표 부서 칸에 표시)</span></label><input id="dFloor" placeholder="예: 2층"></div>
+    <div class="fld"><label>소속 <span style="color:var(--sub2);font-weight:400">(기구표에서 이 부서가 매달릴 윗사람)</span></label><select id="dUnder"></select>
+      <div class="hint" id="dUnderHint"></div></div>
+    <div class="fld"><label>기구표 배치</label><select id="dChart">
+      <option value="">자동</option>
+      <option value="normal">일반 부서 — 부서 칸 아래에 팀</option>
+      <option value="exec">기관장단 — 첫 책임자를 맨 위 칸에, 나머지(차장 등)는 그 아래</option>
+      <option value="flat">팀 펼침 — 부서 칸 없이 팀을 부서 줄에</option>
+      <option value="hide">기구표에서 제외</option>
+    </select>
+      <div class="hint">자동: 첫 부서가 책임자만으로 이뤄지면 기관장단, 부서장 없이 팀마다 책임자가 있으면 팀 펼침으로 봅니다.</div></div>
     <div class="sheet-btns">
       <button class="b-del" id="dDelete" style="display:none">삭제</button>
       <button class="b-cancel" id="dCancel">취소</button>
@@ -447,6 +465,11 @@ function hl(text,q){ text=text||""; if(!q) return esc(text);
   if(i<0) return esc(text);
   return esc(text.slice(0,i))+'<mark>'+esc(text.slice(i,i+q.length))+'</mark>'+esc(text.slice(i+q.length));
 }
+
+// 책임자 여부: 직접 지정한 값이 있으면 그 값, 없으면 직급 끝말로 추정(기구표 인쇄와 같은 규칙)
+const HEAD_RANK=/(장|담당관|수석전문위원)$/;
+function isLead(m){ return typeof m.lead==='boolean' ? m.lead : HEAD_RANK.test((m.rank||'').trim()); }
+const LEAD_CHIP='<span class="ld">책임자</span>';
 
 // ---------- 요소 ----------
 const list=document.getElementById('list');
@@ -581,7 +604,7 @@ function render(){
       el.innerHTML=`
         <div class="av" style="--av:${colorFor(m.name||'?')}">${esc((m.name||'?').slice(-2))}</div>
         <div class="info">
-          <div class="r1"><span class="nm">${hl(m.name,query)}</span><span class="rk">${hl(m.rank,query)}</span>${rowTools}</div>
+          <div class="r1"><span class="nm">${hl(m.name,query)}</span><span class="rk">${hl(m.rank,query)}</span>${isLead(m)?LEAD_CHIP:''}${rowTools}</div>
           <div class="duty">${hl(m.duty,query)}</div>
           <div class="tels">${mobChip}${extChip}</div>
         </div>`;
@@ -668,7 +691,7 @@ function sidebarMembers(d){
       return `<div class="m${t?' in-team':''}">
         <div class="av" style="--av:${colorFor(m.name||'?')}">${esc((m.name||'?').slice(-2))}</div>
         <div class="info">
-          <div class="r1"><span class="nm">${esc(m.name)}</span><span class="rk">${esc(m.rank)}</span></div>
+          <div class="r1"><span class="nm">${esc(m.name)}</span><span class="rk">${esc(m.rank)}</span>${isLead(m)?LEAD_CHIP:''}</div>
           <div class="duty">${esc(m.duty)}</div>
           <div class="tels">${mobChip}${extChip}</div>
         </div>
@@ -832,6 +855,10 @@ const fDept=document.getElementById('fDept');
 const fTeam=document.getElementById('fTeam');
 const fName=document.getElementById('fName'),fRank=document.getElementById('fRank');
 const fMobile=document.getElementById('fMobile'),fExt=document.getElementById('fExt'),fDuty=document.getElementById('fDuty');
+const fLead=document.getElementById('fLead');
+let leadTouched=false;                       // 직접 체크하기 전에는 직급을 따라 자동으로 맞춤
+fLead.addEventListener('change',()=>{ leadTouched=true; });
+fRank.addEventListener('input',()=>{ if(!leadTouched) fLead.checked=HEAD_RANK.test(fRank.value.trim()); });
 
 function fillDeptSelect(sel){
   fDept.innerHTML=ORG.map((d,i)=>`<option value="${i}">${esc(d.dept)}</option>`).join('');
@@ -846,6 +873,7 @@ function openMemberAdd(di){
   document.getElementById('mDelete').style.display='none';
   fillDeptSelect(di); fillTeamList();
   fTeam.value=fName.value=fRank.value=fMobile.value=fExt.value=fDuty.value='';
+  fLead.checked=false; leadTouched=false;
   mMask.classList.add('show'); fName.focus();
 }
 function openMemberEdit(di,mi){
@@ -856,6 +884,7 @@ function openMemberEdit(di,mi){
   fillDeptSelect(di); fillTeamList();
   fTeam.value=m.team||''; fName.value=m.name||''; fRank.value=m.rank||''; fMobile.value=m.mobile||'';
   fExt.value=m.ext||''; fDuty.value=m.duty||'';
+  fLead.checked=isLead(m); leadTouched=(typeof m.lead==='boolean');
   mMask.classList.add('show');
 }
 function closeMember(){ mMask.classList.remove('show'); }
@@ -866,7 +895,7 @@ document.getElementById('mSave').onclick=()=>{
   const name=fName.value.trim();
   if(!name){ alert('이름을 입력하세요.'); fName.focus(); return; }
   const rec={name, rank:fRank.value.trim(), team:fTeam.value.trim(), mobile:fMobile.value.trim(),
-             ext:fExt.value.trim(), duty:fDuty.value.trim()};
+             ext:fExt.value.trim(), duty:fDuty.value.trim(), lead:fLead.checked};
   const targetDi=parseInt(fDept.value,10);
   if(mEditRef){
     if(mEditRef.di===targetDi){
@@ -891,17 +920,49 @@ document.getElementById('mDelete').onclick=()=>{
 // ---------- 부서 모달 ----------
 const dMask=document.getElementById('dMask');
 const dName=document.getElementById('dName');
+const dFloor=document.getElementById('dFloor'), dChart=document.getElementById('dChart');
+const dUnder=document.getElementById('dUnder');
+// 기관장단 부서(배치가 '기관장단'이거나, 자동일 때 팀 없이 책임자만 있는 첫 부서)
+function execDept(){
+  const ex=ORG.find(d=>d.chart==='exec' && d.members.some(m=>!(m.team||'').trim()));
+  if(ex) return ex;
+  const f=ORG[0];
+  if(f && !f.chart && f.members.length && f.members.every(m=>!(m.team||'').trim() && isLead(m))) return f;
+  return null;
+}
+// 기관장 바로 아래 직함들(예: 제1사무차장) — 다른 부서의 '소속'으로 고를 수 있다
+function execTitles(){
+  const ex=execDept(); if(!ex) return [];
+  const direct=ex.members.filter(m=>!(m.team||'').trim());
+  const top=direct.find(isLead)||direct[0];
+  const seen=new Set();
+  return direct.filter(m=>m!==top && (m.rank||'').trim() && !seen.has(m.rank.trim()) && seen.add(m.rank.trim()))
+               .map(m=>({rank:m.rank.trim(), name:m.name||''}));
+}
+function fillUnder(cur){
+  const ts=execTitles(); cur=cur||'';
+  let h='<option value="">없음 — 맨 위 칸 바로 아래</option>'+
+    ts.map(t=>`<option value="${esc(t.rank)}">${esc(t.rank)} ${esc(t.name)}</option>`).join('');
+  if(cur && !ts.some(t=>t.rank===cur)) h+=`<option value="${esc(cur)}">${esc(cur)} (현재 없음)</option>`;
+  dUnder.innerHTML=h; dUnder.value=cur;
+  document.getElementById('dUnderHint').textContent = ts.length ? '' :
+    '기관장단 부서에 기관장 외의 사람(예: 차장)이 있으면 여기서 고를 수 있습니다.';
+}
 function openDeptAdd(){
   dEditRef=null;
   document.getElementById('dTitle').textContent='부서 추가';
   document.getElementById('dDelete').style.display='none';
-  dName.value=''; dMask.classList.add('show'); dName.focus();
+  dName.value=''; dFloor.value=''; dChart.value=''; fillUnder('');
+  dMask.classList.add('show'); dName.focus();
 }
 function openDeptEdit(di){
   dEditRef=di;
   document.getElementById('dTitle').textContent='부서명 수정';
   document.getElementById('dDelete').style.display='block';
-  dName.value=ORG[di].dept; dMask.classList.add('show'); dName.focus();
+  dName.value=ORG[di].dept; dFloor.value=ORG[di].floor||''; dChart.value=ORG[di].chart||'';
+  if(dChart.value!==(ORG[di].chart||'')) dChart.value='';
+  fillUnder(ORG[di].under);
+  dMask.classList.add('show'); dName.focus();
 }
 function closeDept(){ dMask.classList.remove('show'); }
 document.getElementById('dCancel').onclick=closeDept;
@@ -909,8 +970,9 @@ dMask.addEventListener('click',e=>{ if(e.target===dMask) closeDept(); });
 document.getElementById('dSave').onclick=()=>{
   const nm=dName.value.trim();
   if(!nm){ alert('부서명을 입력하세요.'); return; }
-  if(dEditRef===null){ ORG.push({dept:nm, members:[]}); }
-  else{ ORG[dEditRef].dept=nm; }
+  const d = dEditRef===null ? {dept:nm, members:[]} : ORG[dEditRef];
+  d.dept=nm; d.floor=dFloor.value.trim(); d.chart=dChart.value; d.under=dUnder.value;
+  if(dEditRef===null) ORG.push(d);
   save(); closeDept(); render();
 };
 document.getElementById('dDelete').onclick=()=>{
@@ -959,11 +1021,11 @@ document.getElementById('exportBtn').onclick=()=>{
     exportedAt:new Date().toISOString(),
     company:COMPANY,
     org:ORG.map(d=>({
-      dept:d.dept,
-      members:(d.members||[]).map(m=>({
+      dept:d.dept, floor:d.floor||'', chart:d.chart||'', under:d.under||'',
+      members:(d.members||[]).map(m=>Object.assign({
         name:m.name||'', rank:m.rank||'', team:m.team||'',
         mobile:m.mobile||'', ext:m.ext||'', duty:m.duty||''
-      }))
+      }, typeof m.lead==='boolean' ? {lead:m.lead} : {}))
     }))
   };
   const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
@@ -1000,14 +1062,22 @@ function parseBackup(data){
   }
   if(!Array.isArray(list) || !list.length) throw new Error('데이터 없음');
 
-  const map=new Map(); const order=[];
+  const map=new Map(); const order=[]; const meta=new Map();   // meta: 부서별 층·기구표 배치
+  const CHARTS=['normal','exec','flat','hide'];
+  const toLead=v=>{ if(typeof v==='boolean') return v;
+    const t=cell(v).toLowerCase();
+    if(/^(true|y|yes|o|예|1)$/.test(t)) return true;
+    if(/^(false|n|no|x|아니오|0)$/.test(t)) return false;
+    return undefined; };
   const addRec=(dept, rec)=>{
     dept = cell(dept) || "미분류";
     if(!rec.name && !rec.mobile && !rec.ext && !rec.duty) return; // 빈 행 skip
     if(!map.has(dept)){ map.set(dept,[]); order.push(dept); }
     map.get(dept).push(rec);
   };
-  const toRec=row=>({
+  const toRec=row=>{ const r=toRec0(row); const l=toLead(pick(row,["lead","책임자","부서장","팀장"]));
+    if(l!==undefined) r.lead=l; return r; };
+  const toRec0=row=>({
     name:   cell(pick(row,["이름","성명","name","성함"])),
     rank:   cell(pick(row,["직급","직책","직위","rank","title"])),
     team:   cell(pick(row,["팀","팀명","team","파트","그룹"])),
@@ -1020,7 +1090,10 @@ function parseBackup(data){
     if(item && Array.isArray(item.members)){
       // 부서 객체 { dept, members:[...] }
       const dept = item.dept || item.부서 || item.department || item.name;
-      item.members.forEach(m=>addRec(dept, toRec(m)));
+      const chart=cell(item.chart);
+      meta.set(cell(dept)||"미분류", {floor:cell(item.floor||item.층).slice(0,20), chart:CHARTS.includes(chart)?chart:'',
+        under:cell(item.under||item.소속).slice(0,40)});
+      item.members.forEach(m=>{ if(m && typeof m==='object') addRec(dept, toRec(m)); });
     }else if(item && typeof item==='object'){
       // 평면 행 { 부서, 이름, ... }
       const dept = pick(item,["부서","부서명","department","dept","본부","소속"]);
@@ -1031,7 +1104,7 @@ function parseBackup(data){
 
   return {
     company,
-    org: order.map(d=>({dept:d, members:normalizeTeams(map.get(d))}))
+    org: order.map(d=>Object.assign({dept:d, members:normalizeTeams(map.get(d))}, meta.get(d)||{}))
   };
 }
 

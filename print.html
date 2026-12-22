@@ -171,6 +171,11 @@
   ul.children.v li.node > ul.children.v::before{display:none;}
 
   /* ---------- Card ---------- */
+  /* 줄 맞춤용 빈 칸: 카드 대신 세로선만 그려 아래 칸을 한 행 내려 세운다 */
+  .card.ghost{width:0 !important; min-width:0 !important; padding:0 !important; border:0 !important;
+    border-left:1px solid var(--line) !important; border-radius:0 !important; background:none !important;
+    box-shadow:none !important; outline:none !important; overflow:hidden; pointer-events:none;}
+  .card.ghost > *{display:none !important;}
   .card{
     position:relative; background:#fff; border:1px solid #5b6573;
     width:var(--cardw); border-radius:2px; overflow:visible;
@@ -1020,7 +1025,7 @@ function cardHTML(node, depth){
   const rc = safeHex(state.meta.rowColor && state.meta.rowColor[depth]);
   const colorStyle = rc ? `--card-pri:${rc};--card-sec:${rc};` : "";
   return `
-  <div class="card tint-${safeTint(node.tint)} tint2-${safeTint(node.tint2)} ${selId===node.id?'sel':''} ${blank?'blank':''}" data-id="${esc(node.id)}" data-depth="${depth}" draggable="true" style="font-size:${fontFor(depth)}px;${colorStyle}">
+  <div class="card tint-${safeTint(node.tint)} tint2-${safeTint(node.tint2)} ${selId===node.id?'sel':''} ${blank?'blank':''} ${node.ghost?'ghost':''}" data-id="${esc(node.id)}" data-depth="${depth}" draggable="true" style="font-size:${fontFor(depth)}px;${colorStyle}">
     <div class="ctrls">
       <button data-act="addChild" title="하위 추가">＋</button>
       <button data-act="addSibling" title="형제 추가">↳</button>
@@ -2161,7 +2166,8 @@ function fromDirectory(saved){
   }catch(err){ return null; }
   if(!Array.isArray(org) || !org.length) return null;
   const c=v=>String(v==null?"":v).trim().slice(0,120);
-  const isHead=m=>HEAD_RANK.test(c(m.rank));
+  // 연락처에서 책임자를 직접 지정했으면 그 값, 아니면 직급으로 추정
+  const isHead=m=>typeof m.lead==="boolean" ? m.lead : HEAD_RANK.test(c(m.rank));
   const phone=m=>{ const e=c(m.ext), mo=c(m.mobile); return e ? "("+e+")" : mo; };
   company=c(company)||"조직도";
 
@@ -2174,27 +2180,90 @@ function fromDirectory(saved){
 
   const root=add(newNode({dept:company, tint:"g", childLayout:"h"}));
   let total=0;
-  org.forEach(d=>{
-    if(!d || !Array.isArray(d.members)) return;
-    const dn=add(newNode({parent:root.id, dept:c(d.dept), tint:"g", childLayout:"h"}));
-    root.children.push(dn.id);
+  // 책임자가 아닌 인원은 한 줄(세로)로 쌓는다: 첫 사람이 팀 행에 서고 나머지가 그 아래로
+  const column=(parent,list)=>{
+    if(!list.length) return;
+    const top=add(newNode({parent:parent.id, ti:c(list[0].rank), nm:c(list[0].name), ph:phone(list[0]), childLayout:"v"}));
+    parent.children.push(top.id);
+    list.slice(1).forEach(m=>person(top,m));
+  };
+  // 팀 칸: 팀장이 머리에, 나머지는 그 아래 세로로
+  const teamNode=(parent,tname,list,tint)=>{
+    const tn=add(newNode({parent:parent.id, dept:tname, tint, childLayout:"v", cnt:String(list.length)}));
+    parent.children.push(tn.id);
+    const th=list.find(isHead);
+    if(th) setHead(tn,th);
+    return {tn, rest:list.filter(m=>m!==th)};
+  };
+
+  // 부서별로 직속 인원과 팀을 나눠 둔다
+  const depts=org.filter(d=>d && Array.isArray(d.members)).map(d=>{
     const direct=[], teams=new Map();
     d.members.forEach(m=>{ if(!m) return; const t=c(m.team);
       if(!t) direct.push(m); else { if(!teams.has(t)) teams.set(t,[]); teams.get(t).push(m); } });
-
-    const dh=direct.find(isHead);
-    if(dh) setHead(dn,dh);
-    direct.forEach(m=>{ if(m!==dh) person(dn,m); });
-
-    teams.forEach((list,tname)=>{
-      const tn=add(newNode({parent:dn.id, dept:tname, tint:"b", childLayout:"v", cnt:String(list.length)}));
-      dn.children.push(tn.id);
-      const th=list.find(isHead);
-      if(th) setHead(tn,th);
-      list.forEach(m=>{ if(m!==th) person(tn,m); });
-    });
-    dn.cnt=String(d.members.length); total+=d.members.length;
+    // 연락처의 "기구표 배치" 지정값(없으면 자동 판별)
+    const mode=["normal","exec","flat","hide"].includes(d.chart) ? d.chart : "";
+    return {d, direct, teams, mode, n:direct.length+[...teams.values()].reduce((a,l)=>a+l.length,0)};
   });
+  const unders=new Map();   // 직함(예: 제1사무차장) → 그 사람의 칸. 부서의 "소속"이 여기에 매달린다
+  const under=new Map();    // 칸 → 그 아래 인원수
+  const titleCard=(parent,m)=>{ const n=add(newNode({parent:parent.id, dept:c(m.rank), nm:c(m.name), ph:phone(m), tint:"g", childLayout:"h"}));
+    parent.children.push(n.id); return n; };
+  const flatTeams=(parent,x)=>x.teams.forEach((list,tname)=>{
+    const {tn,rest}=teamNode(parent,tname,list,"a");
+    tn.childLayout="h";
+    column(tn,rest);
+  });
+
+  // ① 기관장단: 첫 책임자를 맨 위 칸에 올리고 나머지(차장 등)는 그 아래 직함 칸으로 둔다
+  //    자동: 첫 부서가 팀 없이 책임자급만으로 이뤄졌을 때(예: 처장·차장)
+  let exec=depts.find(x=>x.mode==="exec" && x.direct.length);
+  if(!exec){ const x=depts[0];
+    if(x && !x.mode && !x.teams.size && x.direct.length && x.direct.every(isHead)) exec=x; }
+  if(exec){
+    total+=exec.n;
+    const h=exec.direct.find(isHead)||exec.direct[0];
+    root.dept=c(h.rank)||company; root.nm=c(h.name); root.ph=phone(h); root.flr=c(exec.d.floor);
+    exec.direct.forEach(m=>{ if(m===h) return;
+      const n=titleCard(root,m), k=c(m.rank);
+      if(k && !unders.has(k)) unders.set(k,n); });
+    flatTeams(root,exec);
+  }
+
+  depts.forEach(x=>{
+    if(x===exec || x.mode==="hide") return;
+    total+=x.n;
+    // 소속(차장 등)이 지정된 부서는 그 칸 아래로, 아니면 맨 위 칸 바로 아래로
+    let parent=unders.get(c(x.d.under));
+    if(parent) under.set(parent,(under.get(parent)||0)+x.n);
+    else if(unders.size){
+      // 차장 줄이 있는데 소속이 없는 부서(예: 비서실): 처장에 바로 잇되, 담당관·수석과 같은 줄에 서도록
+      // 차장 줄 자리에 세로선만 있는 빈 칸을 하나 끼운다
+      parent=add(newNode({parent:root.id, ghost:true, childLayout:"h"}));
+      root.children.push(parent.id);
+    }else parent=root;
+
+    // ② 팀 펼침: 묶음 칸을 만들지 않고 각 팀을 부서 행에 바로 세운다
+    //    자동: 부서장 없이 팀마다 책임자가 있을 때(예: 전문위원실)
+    const autoFlat = !x.mode && !x.direct.length && x.teams.size && [...x.teams.values()].every(l=>l.some(isHead));
+    if(x.mode==="flat" || autoFlat){
+      x.direct.forEach(m=>titleCard(parent,m));
+      flatTeams(parent,x);
+      return;
+    }
+
+    // ③ 일반 부서
+    const dn=add(newNode({parent:parent.id, dept:c(x.d.dept), flr:c(x.d.floor), tint:"g", childLayout:"h", cnt:String(x.n)}));
+    parent.children.push(dn.id);
+    const dh=x.direct.find(isHead);
+    if(dh) setHead(dn,dh);
+    column(dn, x.direct.filter(m=>m!==dh));
+    x.teams.forEach((list,tname)=>{
+      const {tn,rest}=teamNode(dn,tname,list,"b");
+      rest.forEach(m=>person(tn,m));
+    });
+  });
+  under.forEach((n,node)=>{ node.cnt=String(n); });
   root.cnt=String(total);
 
   const now=new Date();
