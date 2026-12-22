@@ -119,6 +119,20 @@
   .sheet .b-split{width:100%;margin:2px 0 10px;padding:11px;border-radius:12px;border:1.5px dashed var(--line);background:none;
     color:var(--accent);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 
+  /* 즐겨찾기 · 최근 조회 */
+  .star{border:none;background:none;font-size:19px;line-height:1;color:var(--sub);opacity:.45;cursor:pointer;
+    padding:4px 4px;margin-left:auto;flex:none;align-self:flex-start;font-family:inherit}
+  .star:hover{opacity:.9}
+  .star.on{color:#f0a500;opacity:1}
+  .m .wh{font-size:12px;color:var(--sub);font-weight:600;margin-top:1px}
+  .home-title{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:800;letter-spacing:-.3px;padding:6px 2px 8px}
+  .home-sec+.home-sec{margin-top:18px}
+  .home-empty{color:var(--sub);font-size:13px;padding:6px 2px 4px}
+  .home{background:var(--surface);border-radius:20px;padding:12px 8px;margin:10px 14px 0;box-shadow:var(--shadow)}
+  .home .home-title{padding-left:10px}
+  .home .home-empty{padding-left:10px}
+  .home .m{opacity:1;transform:none}
+  .ri.home .hstar{color:#f0a500;font-size:14px;width:10px;text-align:center}
   /* 인원 행 */
   .m{display:flex;gap:12px;align-items:center;padding:10px 16px;cursor:default;
     opacity:0;transform:translateY(6px)}
@@ -436,7 +450,57 @@ let editMode = false;
 let openState = {};
 let mEditRef = null;
 let dEditRef = null;
-let selDept = 0;                                   // 사이드바형에서 포커싱된 부서
+let selDept = -1;                                  // 사이드바형에서 포커싱된 부서 (-1 = 홈: 즐겨찾기·최근 조회)
+
+// ---------- 즐겨찾기 · 최근 조회 (이 브라우저에만 저장) ----------
+const FAV_KEY='grooveplay_fav_v1', RECENT_KEY='grooveplay_recent_v1', RECENT_MAX=12;
+const loadKeys=k=>{ try{ const v=JSON.parse(localStorage.getItem(k)||'[]'); return Array.isArray(v)?v.filter(x=>typeof x==='string'):[]; }catch(e){ return []; } };
+const saveKeys=(k,v)=>{ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
+let FAV=loadKeys(FAV_KEY), RECENT=loadKeys(RECENT_KEY);
+// 사람을 가리키는 열쇠: 이름 + 핸드폰(없으면 내선) 숫자
+function memKey(m){ return (m.name||'').trim()+'|'+((m.mobile||m.ext||'')+'').replace(/[^0-9]/g,''); }
+function findByKey(k){
+  for(const d of ORG) for(const m of d.members) if(memKey(m)===k) return {d,m};
+  return null;
+}
+function toggleFav(k){
+  FAV = FAV.includes(k) ? FAV.filter(x=>x!==k) : FAV.concat(k);
+  saveKeys(FAV_KEY,FAV); render();
+}
+function touchRecent(k){
+  RECENT=[k].concat(RECENT.filter(x=>x!==k)).slice(0,RECENT_MAX);
+  saveKeys(RECENT_KEY,RECENT);
+}
+function starHTML(m){
+  const k=memKey(m), on=FAV.includes(k);
+  return `<button class="star${on?' on':''}" data-key="${esc(k)}" title="${on?'즐겨찾기 해제':'즐겨찾기'}" aria-label="즐겨찾기">${on?'★':'☆'}</button>`;
+}
+// 보기용 이름카드 (사이드바 · 홈)
+function cardHTML(m,opt){
+  opt=opt||{};
+  const extChip = m.ext ? `<span class="tel ext">${IC.call} 내선 ${esc(m.ext)}</span>` : '';
+  const mobChip = m.mobile ? `<a class="tel mob" draggable="false" href="tel:${(m.mobile||'').replace(/[^0-9+]/g,'')}">${IC.phone} ${esc(m.mobile)}</a>` : '';
+  return `<div class="m${opt.team?' in-team':''}" data-key="${esc(memKey(m))}">
+        <div class="av" style="--av:${colorFor(m.name||'?')}">${esc((m.name||'?').slice(-2))}</div>
+        <div class="info">
+          <div class="r1"><span class="nm">${esc(m.name)}</span><span class="rk">${esc(m.rank)}</span>${isLead(m)?LEAD_CHIP:''}</div>
+          ${opt.where?`<div class="wh">${esc(opt.where)}</div>`:''}
+          <div class="duty">${esc(m.duty)}</div>
+          <div class="tels">${mobChip}${extChip}</div>
+        </div>
+        ${starHTML(m)}
+      </div>`;
+}
+function homeHTML(){
+  const sec=(title,keys,msg)=>{
+    const found=keys.map(findByKey).filter(Boolean);
+    const rows=found.map(f=>cardHTML(f.m,{where:[f.d.dept,(f.m.team||'').trim()].filter(Boolean).join(' · ')})).join('');
+    return `<div class="home-sec"><div class="home-title">${title}<span class="ph-cnt">${found.length}</span></div>
+      ${rows?`<div class="ppl">${rows}</div>`:`<div class="home-empty">${msg}</div>`}</div>`;
+  };
+  return sec('즐겨찾기',FAV,'이름카드의 ☆를 누르면 여기에 모입니다.')+
+         sec('최근 조회',RECENT,'이름카드나 전화번호를 누르면 여기에 남습니다.');
+}
 const mqWide = window.matchMedia('(min-width:700px)');
 mqWide.addEventListener('change', ()=>render());   // 좁은/넓은 화면 전환 시 재구성
 
@@ -585,6 +649,13 @@ function render(){
     list.appendChild(side);
     box=side.querySelector('.edit-col');
   }
+  // 좁은 화면 첫 화면: 부서 목록 위에 즐겨찾기 · 최근 조회
+  if(!editMode && !query && ORG.length){
+    const home=document.createElement('div');
+    home.className='home';
+    home.innerHTML=homeHTML();
+    list.appendChild(home);
+  }
 
   ORG.forEach((d,di)=>{
     const filtered=[];
@@ -661,7 +732,8 @@ function render(){
           <div class="r1"><span class="nm">${hl(m.name,query)}</span><span class="rk">${hl(m.rank,query)}</span>${isLead(m)?LEAD_CHIP:''}${rowTools}</div>
           <div class="duty">${hl(m.duty,query)}</div>
           <div class="tels">${mobChip}${extChip}</div>
-        </div>`;
+        </div>${editMode?'':starHTML(m)}`;
+      if(!editMode) el.dataset.key=memKey(m);
       mm.appendChild(el);
     });
 
@@ -706,9 +778,13 @@ function renderSidebar(){
   empty.className='empty';                          // 검색 결과 안내 숨김
   if(!ORG.length){ list.innerHTML=''; return; }
   if(selDept>=ORG.length) selDept=ORG.length-1;
-  if(selDept<0) selDept=0;
+  if(selDept<-1) selDept=-1;
 
-  const rail=ORG.map((d,i)=>`
+  const rail=`
+    <button class="ri home ${selDept===-1?'on':''}" data-di="-1">
+      <span class="hstar">★</span>
+      <span class="rn">즐겨찾기 · 최근</span>
+    </button>`+ORG.map((d,i)=>`
     <button class="ri ${i===selDept?'on':''}" data-di="${i}">
       <span class="dot" style="--av:${colorFor(d.dept||'?')}"></span>
       <span class="rn">${esc(d.dept)}</span>
@@ -719,9 +795,9 @@ function renderSidebar(){
   list.innerHTML=`
     <div class="side">
       <nav class="rail-list">${rail}</nav>
-      <div class="panel">
+      <div class="panel">${d ? `
         <div class="panel-head"><span class="ph-name">${esc(d.dept)}</span><span class="ph-cnt">${d.members.length}명</span></div>
-        ${sidebarMembers(d)}
+        ${sidebarMembers(d)}` : homeHTML()}
       </div>
     </div>`;
 
@@ -740,22 +816,20 @@ function sidebarMembers(d){
   d.members.forEach(m=>{ const t=(m.team||'').trim(); if(!map.has(t)){map.set(t,[]);order.push(t);} map.get(t).push(m); });
   const html=order.map(t=>{
     const head=t?`<div class="team-head"><span class="tline"></span><span class="tname">${esc(t)}</span></div>`:'';
-    const rows=map.get(t).map(m=>{
-      const extChip = m.ext ? `<span class="tel ext">${IC.call} 내선 ${esc(m.ext)}</span>` : '';
-      const mobChip = m.mobile ? `<a class="tel mob" draggable="false" href="tel:${(m.mobile||'').replace(/[^0-9+]/g,'')}">${IC.phone} ${esc(m.mobile)}</a>` : '';
-      return `<div class="m${t?' in-team':''}">
-        <div class="av" style="--av:${colorFor(m.name||'?')}">${esc((m.name||'?').slice(-2))}</div>
-        <div class="info">
-          <div class="r1"><span class="nm">${esc(m.name)}</span><span class="rk">${esc(m.rank)}</span>${isLead(m)?LEAD_CHIP:''}</div>
-          <div class="duty">${esc(m.duty)}</div>
-          <div class="tels">${mobChip}${extChip}</div>
-        </div>
-      </div>`;
-    }).join('');
+    const rows=map.get(t).map(m=>cardHTML(m,{team:!!t})).join('');
     return `${head}<div class="ppl">${rows}</div>`;
   }).join('');
   return html || `<div style="color:var(--sub);font-size:14px;padding:30px 4px">인원이 없습니다.</div>`;
 }
+
+// ---------- 즐겨찾기 별 · 최근 조회 기록 ----------
+list.addEventListener('click',e=>{
+  if(editMode) return;
+  const st=e.target.closest('.star');
+  if(st){ e.preventDefault(); toggleFav(st.dataset.key); return; }
+  const c=e.target.closest('.m[data-key]');
+  if(c) touchRecent(c.dataset.key);
+});
 
 // ---------- 접기/펼치기 ----------
 list.addEventListener('click',e=>{
