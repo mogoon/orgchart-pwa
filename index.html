@@ -217,7 +217,24 @@
     .list:not(.editing):not(.sidebar) .dept .team-head{opacity:1;transform:none;animation:none}
 
     /* 편집 모드: 드래그 순서변경이 직관적이도록 한 줄 유지 */
-    .list.editing{max-width:480px;margin:0 auto}
+    .list.editing:not(.erail){max-width:480px;margin:0 auto}
+
+    /* 편집 모드(넓은 화면): 좌측 부서 목록을 고정해 드래그 놓을 곳으로 사용 */
+    .list.editing.erail{padding:18px 18px calc(80px + env(safe-area-inset-bottom))}
+    .erail .edit-col{max-width:520px;min-width:0}
+    .erail .edit-col .dept{margin:0 0 12px}
+    .erail .rail-list{overflow:auto}
+    .erail .rail-hint{font-size:11.5px;color:var(--sub);padding:8px 13px 6px;line-height:1.45}
+    .rail-list .rt{display:flex;align-items:center;gap:8px;padding:7px 13px 7px 32px;border:none;background:none;
+      border-radius:11px;cursor:pointer;font-family:inherit;color:var(--sub);width:100%;text-align:left;
+      font-size:12.5px;font-weight:600;transition:background .13s}
+    .rail-list .rt:hover{background:var(--field)}
+    .rail-list .rt .tn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .rail-list .rt .rc{font-size:10.5px;padding:1px 7px}
+    .rail-list .rt.dz-into{background:var(--accent-soft);color:var(--accent);outline:2px dashed var(--accent);outline-offset:-2px}
+    .rail-list .ri.dz-into{background:var(--accent-soft);outline:2px dashed var(--accent);outline-offset:-2px}
+    .rail-list .ri.dz-before{box-shadow:inset 0 3px 0 var(--accent)}
+    .rail-list .ri.dz-after{box-shadow:inset 0 -3px 0 var(--accent)}
 
     /* 사이드바형: 좌측 부서 목록 + 우측 상세(부서 포커싱) */
     .list.sidebar{padding:18px 18px calc(40px + env(safe-area-inset-bottom))}
@@ -274,6 +291,7 @@
       <button class="tbtn" id="addDept" style="display:none"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>부서 추가</button>
       <button class="tbtn" id="exportBtn"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12m0 0l-5-5m5 5l5-5"/><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/></svg>백업(JSON)</button>
       <button class="tbtn" id="importBtn"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V3m0 0L7 8m5-5l5 5"/><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/></svg>복원(JSON)</button>
+      <button class="tbtn" id="printBtn" title="현재 조직도로 기구표를 만들어 A3/A4로 인쇄"><svg class="i" viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>인쇄(기구표)</button>
       <button class="tbtn" id="resetBtn" style="display:none"><svg class="i" viewBox="0 0 24 24"><path d="M1 4v6h6"/><path d="M3.5 15a9 9 0 102.1-9.4L1 10"/></svg>초기화</button>
       <input type="file" id="importFile" accept=".json,application/json" style="display:none">
     </div>
@@ -456,13 +474,42 @@ function render(){
   // 넓은 화면 · 보기 모드 · 검색 없음 → 사이드바형(부서 포커싱)
   if(mqWide.matches && !editMode && !query){
     list.classList.add('sidebar');
+    list.classList.remove('erail');
     renderSidebar();
     return;
   }
   list.classList.remove('sidebar');
 
+  const prevRail=list.querySelector('.erail .rail-list');
+  const railScroll=prevRail?prevRail.scrollTop:0;   // 다시 그려도 좌측 목록 스크롤 유지
   list.innerHTML='';
   let anyResult=false;
+
+  // 넓은 화면 · 편집 모드 · 검색 없음 → 좌측에 부서 목록(드롭 대상)을 고정
+  const railMode = mqWide.matches && editMode && !query && ORG.length>0;
+  list.classList.toggle('erail',railMode);
+  let box=list;
+  if(railMode){
+    const side=document.createElement('div');
+    side.className='side';
+    side.innerHTML=`
+      <nav class="rail-list">
+        <div class="rail-hint">이름카드를 끌어 부서나 팀에 놓으면 이동합니다.</div>
+        ${ORG.map((d,i)=>`
+        <button class="ri" data-di="${i}">
+          <span class="dot" style="--av:${colorFor(d.dept||'?')}"></span>
+          <span class="rn">${esc(d.dept)}</span>
+          <span class="rc">${d.members.length}</span>
+        </button>${teamCounts(d).map(([t,n])=>`
+        <button class="rt" data-di="${i}" data-team="${esc(t)}">
+          <span class="tn">${esc(t)}</span>
+          <span class="rc">${n}</span>
+        </button>`).join('')}`).join('')}
+      </nav>
+      <div class="edit-col"></div>`;
+    list.appendChild(side);
+    box=side.querySelector('.edit-col');
+  }
 
   ORG.forEach((d,di)=>{
     const filtered=[];
@@ -508,6 +555,7 @@ function render(){
         if(team){
           const th=document.createElement('div');
           th.className='team-head';
+          th.dataset.team=team;
           if(open){th.classList.add('show');th.style.animationDelay=(idx*45)+'ms';}
           th.innerHTML=`<span class="tline"></span><span class="tname">${hl(team,query)}</span>`;
           mm.appendChild(th);
@@ -546,8 +594,31 @@ function render(){
       add.innerHTML=`<button onclick="openMemberAdd(${di})">${IC.plus}${esc(d.dept)}에 인원 추가</button>`;
       mm.appendChild(add);
     }
-    list.appendChild(dept);
+    box.appendChild(dept);
   });
+
+  if(railMode){
+    // 부서 목록을 상단바 아래에 고정하고, 클릭하면 해당 부서로 스크롤
+    const rl=list.querySelector('.rail-list'), top=document.querySelector('.top');
+    const off=top.offsetHeight+8;
+    rl.style.top=off+'px';
+    rl.style.maxHeight=`calc(100vh - ${off+16}px)`;
+    rl.scrollTop=railScroll;
+    list.querySelectorAll('.dept,.team-head').forEach(el=>{ el.style.scrollMarginTop=off+'px'; });
+    rl.querySelectorAll('.rt').forEach(b=>{
+      b.onclick=()=>{
+        const t=[...list.querySelectorAll(`.dept[data-di="${b.dataset.di}"] .team-head`)]
+          .find(el=>el.dataset.team===b.dataset.team);
+        if(t) t.scrollIntoView({behavior:'smooth',block:'start'});
+      };
+    });
+    rl.querySelectorAll('.ri').forEach(b=>{
+      b.onclick=()=>{
+        const t=list.querySelector(`.dept[data-di="${b.dataset.di}"]`);
+        if(t) t.scrollIntoView({behavior:'smooth',block:'start'});
+      };
+    });
+  }
 
   empty.className='empty'+(anyResult?'':' show');
 }
@@ -673,11 +744,11 @@ list.addEventListener('dragover',e=>{
     if(overM){
       overM.classList.add(isBefore(overM,e.clientY)?'dz-before':'dz-after');
     }else{
-      const overD=e.target.closest('.dept');
+      const overD=e.target.closest('.rt,.dept,.ri');
       if(overD) overD.classList.add('dz-into');
     }
   }else{
-    const overD=e.target.closest('.dept');
+    const overD=e.target.closest('.dept,.ri');
     if(overD && +overD.dataset.di!==dragCtx.di){
       overD.classList.add(isBefore(overD,e.clientY)?'dz-before':'dz-after');
     }
@@ -699,12 +770,17 @@ function dropMember(e){
   if(!rec) return;
   let destDi, destIndex;
   const overM=e.target.closest('.m');
-  if(overM){
+  const overT=e.target.closest('.rt');          // 좌측 목록의 팀: 부서 이동 + 팀 지정
+  if(overT){
+    destDi=+overT.dataset.di;
+    destIndex=ORG[destDi].members.length;
+    rec.team=overT.dataset.team;
+  }else if(overM){
     destDi=+overM.dataset.di;
     const destMi=+overM.dataset.mi;
     destIndex=isBefore(overM,e.clientY)?destMi:destMi+1;
   }else{
-    const overD=e.target.closest('.dept');
+    const overD=e.target.closest('.dept,.ri');   // 부서 카드 또는 좌측 부서 목록
     if(!overD) return;
     destDi=+overD.dataset.di;
     destIndex=ORG[destDi].members.length;
@@ -712,7 +788,7 @@ function dropMember(e){
   ORG[src.di].members.splice(src.mi,1);
   if(destDi===src.di && src.mi<destIndex) destIndex--;   // 같은 부서 내 앞쪽 제거 보정
   ORG[destDi].members.splice(destIndex,0,rec);
-  if(destDi!==src.di){
+  if(destDi!==src.di || overT){
     // 다른 부서로 이동: 팀 그룹끼리 모이도록 정리(수정 모달과 동일 동작)
     ORG[destDi].members=normalizeTeams(ORG[destDi].members);
   }
@@ -721,7 +797,7 @@ function dropMember(e){
 
 function dropDept(e){
   const from=dragCtx.di;
-  const overD=e.target.closest('.dept');
+  const overD=e.target.closest('.dept,.ri');
   if(!overD) return;
   const to=+overD.dataset.di;
   if(to===from) return;
@@ -737,6 +813,12 @@ function normalizeTeams(arr){
   const order=[]; const groups=new Map();
   arr.forEach(m=>{ const t=(m.team||'').trim(); if(!groups.has(t)){groups.set(t,[]);order.push(t);} groups.get(t).push(m); });
   const out=[]; order.forEach(t=>groups.get(t).forEach(m=>out.push(m))); return out;
+}
+// 부서 내 팀별 인원수 [팀명, 인원] — 팀 첫 등장 순서, 부서 직속(팀 없음)은 제외
+function teamCounts(d){
+  const map=new Map();
+  d.members.forEach(m=>{ const t=(m.team||'').trim(); if(t) map.set(t,(map.get(t)||0)+1); });
+  return [...map];
 }
 function allTeams(){
   const s=new Set();
@@ -978,6 +1060,13 @@ resetBtn.onclick=()=>{
   ORG=JSON.parse(JSON.stringify(DEFAULT_ORG)); save();
   COMPANY=DEFAULT_NAME; saveName(); applyName();
   openState={}; render();
+};
+
+// ---------- 인쇄(기구표) ----------
+// 인쇄 페이지(print.html)가 저장소에서 조직 데이터를 읽어 기구표를 만든다
+document.getElementById('printBtn').onclick=()=>{
+  save(); saveName();
+  location.href='print.html';
 };
 
 // ---------- 검색 ----------

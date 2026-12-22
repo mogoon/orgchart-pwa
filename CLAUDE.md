@@ -9,7 +9,7 @@
 ## Tech Stack
 
 - 단일 HTML + 인라인 JS/CSS (`index.html`)
-- PWA (서비스워커 `service-worker.js`, 캐시명 `grooveplay-org-v7`)
+- PWA (서비스워커 `service-worker.js`, 캐시명 `grooveplay-org-v9`)
 - 외부: cdn.jsdelivr.net (폰트/라이브러리) — 서비스워커가 이 오리진만 추가로 캐시
 - 백업/복원 형식: JSON (외부 라이브러리 불필요)
 
@@ -21,7 +21,8 @@ python3 -m http.server 8000    # 로컬 확인 (SW 때문에 localhost/HTTPS 필
 
 ## Project Structure
 
-- `index.html` — 앱 전체 (HTML+CSS+JS 단일 파일)
+- `index.html` — 연락처 앱 전체 (HTML+CSS+JS 단일 파일)
+- `print.html` — 기구표 인쇄 페이지. 옛 `orgchart`(기구표 메이커)를 합친 것으로 html2canvas/jsPDF와 자체 xlsx/CSV 파서를 인라인 포함
 - `manifest.webmanifest` — PWA 매니페스트
 - `service-worker.js` — 오프라인 캐싱 (앱 자산 + jsdelivr만 허용)
 - `icon-*.png`, `apple-touch-icon.png` — 아이콘
@@ -31,6 +32,8 @@ python3 -m http.server 8000    # 로컬 확인 (SW 때문에 localhost/HTTPS 필
 
 - 데이터는 **localStorage에만** 저장. 서버 전송/DB 없음. 서버 로직 추가하지 말 것.
 - 저장소의 인명/전화번호는 모두 가상 샘플 데이터. 실제 데이터로 만든 `.xlsx` 등은 커밋 금지(`.gitignore` 참조).
-- 백업 포맷은 XLSX가 아니라 **JSON** — 백신 오탐 회피 목적. 그대로 유지.
+- 연락처 앱의 백업 포맷은 XLSX가 아니라 **JSON** — 백신 오탐 회피 목적. 그대로 유지. (`print.html`의 데이터 입력기에는 옛 기구표 메이커의 xlsx 양식 내려받기·불러오기가 남아 있음)
 - `service-worker.js` 수정 시 `CACHE` 상수 버전 올려야 갱신됨.
-- 관련 프로젝트: `orgchart` (같은 조직 도메인이지만 목적이 다름 — 이쪽은 연락처, 저쪽은 도식). 코드 공유하지 말 것.
+- `orgchart`(기구표 메이커)는 2026-12-22 이 리포의 `print.html`로 병합됨. 옛 주소 `mogoon.github.io/orgchart`는 `dir.grooveplay.net`으로 리다이렉트만 한다. 기구표 수정은 `print.html`에서 할 것.
+- `print.html`은 열 때마다 `localStorage`의 연락처 데이터(`grooveplay_org_v2`, `grooveplay_company_v1`)로 기구표 구조를 새로 만든다(`fromDirectory`). 용지·글자 크기·색·메모(meta, footer)만 `orgchart:v3`에서 이어받는다. 책임자 판별은 직급 접미(`HEAD_RANK`).
+- `index.html`·`print.html`을 고치면 `CACHE` 버전을 올려야 기존 사용자에게 반영된다(캐시 우선).
