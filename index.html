@@ -1419,6 +1419,19 @@ function fileStamp(){
   return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}`;
 }
 
+// 백업 파일에 남기는 출처 — PC 공유를 쓰는 원본 PC일 때만(PC 이름·확인코드·몇 판).
+// 어느 파일이 최신인지 가리는 용도다. JSON 은 고칠 수 있으니 유출 추적 증거로 쓰지 말 것
+function backupSource(){
+  const h=typeof SH==='object' && SH.host;
+  if(!h || !h.group || !h.dev) return null;
+  return {pc:h.name, code:SH.mod.confirmCode(h.dev.id), ver:h.ver};
+}
+function sourceText(data){
+  const src=data && data.source, cut=(v,n)=>String(v==null?'':v).replace(/[\u0000-\u001f]/g,'').slice(0,n);
+  const at=data && typeof data.exportedAt==='string' && !isNaN(Date.parse(data.exportedAt)) ? new Date(data.exportedAt).toLocaleString('ko-KR') : '';
+  const who=src && typeof src==='object' && cut(src.pc,30) ? `${cut(src.pc,30)} (확인코드 ${cut(src.code,7)})${Number.isSafeInteger(src.ver)?' · '+src.ver+'판':''}` : '';
+  return [who && '내보낸 곳: '+who, at && '내보낸 때: '+at].filter(Boolean).join('\n');
+}
 // 백업·공유에 쓰는 조직도 내용(부서·인원과 기구표 설정)
 function backupOrg(){
   return ORG.map(d=>({
@@ -1431,11 +1444,13 @@ function backupOrg(){
     }));
 }
 document.getElementById('exportBtn').onclick=()=>{
+  if(sharedInfo()){ alert('원본 PC에서 받은 조직도는 이 PC에서 백업 파일로 내보낼 수 없습니다.\n백업은 원본 PC에서 하세요.'); return; }
   const data={
     app:"조직도",
     version:1,
     exportedAt:new Date().toISOString(),
     company:COMPANY,
+    ...(backupSource() ? {source:backupSource()} : {}),
     org:backupOrg()
   };
   const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
@@ -1538,7 +1553,8 @@ importFile.onchange=e=>{
       if(company){ COMPANY=String(company).trim(); saveName(); applyName(); }
 
       save(); openState={}; render();
-      alert(`복원 완료 · ${ORG.length}개 부서, ${ORG.reduce((a,d)=>a+d.members.length,0)}명`);
+      const from=sourceText(data);
+      alert(`복원 완료 · ${ORG.length}개 부서, ${ORG.reduce((a,d)=>a+d.members.length,0)}명`+(from?'\n\n'+from:''));
     }catch(err){
       alert('JSON 파일을 읽지 못했습니다. 이 앱에서 백업한 JSON 파일인지 확인하세요.');
     }

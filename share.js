@@ -13,7 +13,8 @@ const RZ = globalThis.RZ;
 export const APP_ID = "grooveplay.directory";
 const KIND = "directory.org/1";
 export const MAX_BYTES = 2 * 1024 * 1024;      // 묶음 하나(중계 등록부 itemBytes 와 같게)
-export const MAX_PCS = 30;                      // 받는 PC 상한(중계 등록부 devices 31 = 원본 1 + 30)
+export const MAX_PCS = 60;                      // 받는 PC 상한(중계 등록부 devices 61 = 원본 1 + 60). 중계의 열쇠 교체가 한 번에 기기 63대까지라 더 올리려면 중계부터 고쳐야 한다
+const SEND_AT_ONCE = 4;                         // 한꺼번에 보내는 PC 수(나머지는 줄 서서)
 const CODE_RE = /DIRSHARE#p=[0-9a-f]{32}\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}/;
 RZ.dbName = "directory-rz";
 
@@ -77,7 +78,7 @@ export class ShareHost extends Base {
   constructor(h) {
     super(h.onChange);
     this.h = h; this.name = ""; this.max = 5; this.devices = []; this.names = {}; this.macOk = {}; this.pair = null; this.ver = 0; this.delivered = {};
-    this.sending = new Map(); this.pushing = new Set(); this.closedByMe = false;
+    this.sending = new Map(); this.pushing = new Set(); this.queue = []; this.active = 0; this.closedByMe = false;
   }
   pcs() { return this.devices.filter((d) => d.role === "phone"); }
   view() {
@@ -236,7 +237,7 @@ export class ShareHost extends Base {
     try { this.ws && this.ws.close(); } catch { /* */ }
     clearTimeout(this.pt); clearTimeout(this.rt);
     this.ws = null; this.wsOk = false; this.group = null; this.K = null; this.devices = []; this.pair = null; this.names = {}; this.macOk = {}; this.delivered = {};
-    this.sending.clear(); this.pushing.clear(); this.ver = 0;
+    this.sending.clear(); this.pushing.clear(); this.queue = []; this.ver = 0;
     for (const k of ["host", "gkey", "pair", "macOk", "ver", "delivered", "role"]) await RZ.kv.del(k).catch(() => {});
     this.emit();
   }
@@ -272,18 +273,29 @@ export class ShareHost extends Base {
     if (!this.wsOk || this.pushing.has(id) || !this.ver) return;
     const d = this.devices.find((x) => x.id === id);
     if (!d || d.endorsedBy !== this.dev.id) return;            // 이 PC가 보증한 PC에만
-    const ver = this.ver;
-    this.pushing.add(id); this.emit();
-    Promise.resolve().then(() => {
-      const data = this.h.getData();
-      const bytes = TE.encode(JSON.stringify({ k: KIND, ver, at: Date.now(), company: data.company, org: data.org }));
-      if (bytes.length > MAX_BYTES) { this.error = "조직도가 너무 큽니다(묶음 2MB 초과)"; throw new Error(this.error); }
-      return this.sendItem(id, bytes);
-    }).then(() => {
-      this.pushing.delete(id);
-      this.delivered[id] = ver; RZ.kv.set("delivered", this.delivered); this.emit();
-      if (this.ver !== ver) this.pushTo(id);   // 보내는 사이 새 판
-    }, () => { this.pushing.delete(id); this.emit(); });
+    this.pushing.add(id); this.queue.push(id); this.emit();
+    this.pump();
+  }
+  // 이은 PC가 많아도 한꺼번에 SEND_AT_ONCE 대씩만 보낸다(나머지는 차례를 기다림)
+  pump() {
+    while (this.active < SEND_AT_ONCE && this.queue.length) {
+      const id = this.queue.shift(), ver = this.ver;
+      this.active++;
+      Promise.resolve().then(() => {
+        if (!this.wsOk || !ver) throw new Error("연결 안 됨");
+        const data = this.h.getData();
+        const bytes = TE.encode(JSON.stringify({ k: KIND, ver, at: Date.now(), company: data.company, org: data.org }));
+        if (bytes.length > MAX_BYTES) { this.error = "조직도가 너무 큽니다(묶음 2MB 초과)"; throw new Error(this.error); }
+        return this.sendItem(id, bytes);
+      }).then(() => {
+        this.delivered[id] = ver; RZ.kv.set("delivered", this.delivered);
+        return true;
+      }, () => false).then((sent) => {
+        this.active--; this.pushing.delete(id); this.emit();
+        if (sent && this.ver !== ver) this.pushTo(id);   // 보내는 사이 새 판
+        this.pump();
+      });
+    }
   }
 
   async sendItem(to, bytes) {

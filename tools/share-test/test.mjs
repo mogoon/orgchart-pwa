@@ -65,6 +65,13 @@ ok(await A.ev("!editMode && alerts.some(m=>m.includes('고칠 수 없습니다')
 await A.ev("document.getElementById('importBtn').click(); 1");
 ok(await A.ev("alerts.some(m=>m.includes('복원할 수 없습니다'))"), "받는 PC는 복원 불가");
 
+await A.ev("document.getElementById('exportBtn').click(); 1");
+ok(await A.ev("alerts.some(m=>m.includes('내보낼 수 없습니다'))"), "받는 PC는 백업 불가");
+const src = await H.ev("JSON.stringify(backupSource())");
+ok(/"pc":"총무 PC","code":"\d{3} \d{3}","ver":1/.test(src), "원본 PC 백업에 출처(PC 이름·확인코드·판) " + src);
+ok((await H.ev("sourceText({source:backupSource(), exportedAt:'2026-01-02T03:04:05Z'})")).startsWith("내보낸 곳: 총무 PC (확인코드 "), "복원 안내에 출처 표시");
+ok(await B.ev("backupSource()===null && sourceText({})===''"), "공유를 안 쓰는 PC의 백업에는 출처 없음");
+
 console.log("5. 원본에서 고치면 자동 반영");
 await H.ev("ORG[0].dept='고친 부서 이름'; ORG[0].members[0].seomu=true; save(); render(); 1");
 ok(await waitFor(() => A.ev("ORG[0].dept==='고친 부서 이름' && ORG[0].members[0].seomu===true && sharedInfo().ver===2")), "받는1에 2판 반영(부서명·서무)");
