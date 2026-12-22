@@ -1067,15 +1067,14 @@ function childrenHTML(node, depth){
 
 /* 같은 행(깊이)의 칸 높이를 최대값으로 통일 — 텍스트가 길어 박스가 커져도
    옆 열과 행 위치가 어긋나지 않게 */
-// 형제 칸 중 이름표(부서·팀명)가 있는 칸과 없는 칸이 섞여 있으면,
+// 같은 줄(행)에 이름표(부서·팀명)가 있는 칸과 없는 칸이 섞여 있으면,
 // 없는 칸에도 같은 높이의 빈 이름표 자리를 둬서 이름 위치를 맞춘다
 function alignHeads(){
   const heads=[...chartEl.querySelectorAll(".card > .head")];
   heads.forEach(h=>{ h.classList.remove("keep"); h.style.minHeight=""; });
   const groups=new Map();
   chartEl.querySelectorAll(".card:not(.ghost):not(.blank)").forEach(c=>{
-    const n=state.nodes[c.dataset.id]; if(!n) return;
-    const k=n.parent||"";
+    const k=c.dataset.depth;
     if(!groups.has(k)) groups.set(k,[]);
     groups.get(k).push(c.querySelector(":scope > .head"));
   });
@@ -1442,16 +1441,21 @@ document.addEventListener("keydown", e=>{
 (function(){
   const sc=document.getElementById("scroller");
   let ready=false, pan=null;
-  const typing=()=>{ const a=document.activeElement;
-    return !!a && (a.isContentEditable || a.tagName==="INPUT" || a.tagName==="TEXTAREA" || a.tagName==="SELECT"); };
+  // 글자를 치는 중인지: 슬라이더·체크박스·버튼에 포커스가 남아 있는 것은 입력으로 보지 않는다
+  const typing=()=>{ const a=document.activeElement; if(!a) return false;
+    if(a.isContentEditable || a.tagName==="TEXTAREA") return true;
+    return a.tagName==="INPUT" && !/^(range|checkbox|radio|button|submit|color|file)$/i.test(a.type); };
   const stop=()=>{ ready=false; pan=null; document.body.classList.remove("pan-ready","panning"); };
   document.addEventListener("keydown", e=>{
     if(e.code!=="Space" || typing()) return;
     if(document.getElementById("deOverlay").classList.contains("open")) return;
     e.preventDefault();              // 스페이스로 페이지가 내려가는 것 방지
+    // 방금 누른 버튼·슬라이더에 남은 포커스를 풀어 스페이스가 그쪽으로 가지 않게
+    const a=document.activeElement; if(a && a!==document.body && a.blur) a.blur();
     if(!ready){ ready=true; document.body.classList.add("pan-ready"); }
-  });
-  document.addEventListener("keyup", e=>{ if(e.code==="Space") stop(); });
+  }, true);
+  document.addEventListener("keypress", e=>{ if((e.code==="Space" || e.key===" ") && !typing()) e.preventDefault(); }, true);
+  document.addEventListener("keyup", e=>{ if(e.code!=="Space") return; if(ready) e.preventDefault(); stop(); }, true);
   window.addEventListener("blur", stop);
   document.addEventListener("mousedown", e=>{
     if(!ready || e.button!==0) return;
