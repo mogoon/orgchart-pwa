@@ -95,7 +95,7 @@
   body.pan-ready, body.pan-ready *{cursor:grab !important;}
   body.panning, body.panning *{cursor:grabbing !important; user-select:none !important;}
   .scroller{overflow:auto; padding:26px 26px 72px; min-height:calc(100vh - 54px); text-align:center;}
-  #pageScaler{display:inline-block; transform-origin:top center;}
+  #pageScaler{display:inline-block; transform-origin:top left;}
   #page{
     background:#fff; box-shadow:0 6px 24px rgba(20,30,50,.14);
     border:1px solid #e3e7ec; box-sizing:border-box; padding:10mm;
@@ -309,7 +309,7 @@
     .no-print, .toolbar, .subbar, .tips{display:none !important;}
     body{background:#fff;}
     .scroller{overflow:visible; padding:0; min-height:0; text-align:left;}
-    #pageScaler{transform:none !important; display:block;}
+    #pageScaler{transform:none !important; margin:0 !important; display:block;}
     #page{box-shadow:none; border:none; margin:0;}
     .card .ctrls{display:none !important;}
     .card.sel{outline:none; box-shadow:none;}
@@ -420,7 +420,7 @@
 </div>
 
 <div class="tips no-print">
-  <b>스페이스</b>를 누른 채 끌면 화면 이동 · 글자를 클릭하면 바로 수정 · 칸에 마우스를 올리면 <b>＋·×</b> 버튼 · 드래그해 칸 <b>가운데</b>에 놓으면 하위로, <b>좌·우 가장자리</b>에 놓으면 같은 레벨로 이동 · 칸 선택 후 <b>🖼 사진</b>으로 사진 넣기 · 단축키
+  <b>휠</b>로 확대·축소 · <b>스페이스</b>를 누른 채 끌면 화면 이동 · 글자를 클릭하면 바로 수정 · 칸에 마우스를 올리면 <b>＋·×</b> 버튼 · 드래그해 칸 <b>가운데</b>에 놓으면 하위로, <b>좌·우 가장자리</b>에 놓으면 같은 레벨로 이동 · 칸 선택 후 <b>🖼 사진</b>으로 사진 넣기 · 단축키
   <kbd>Tab</kbd> 하위추가 <kbd>Enter</kbd> 형제추가 · 삭제는 <b>🗑 버튼·× 아이콘</b> · <b>자동 저장됨</b>
 </div>
 
@@ -454,7 +454,7 @@
   <div class="tb-grp">
     <span class="tb-cap">화면 확대</span>
     <button class="tb" id="btnFit" title="화면을 페이지에 맞추기">맞춤</button>
-    <div class="zoom"><input type="range" id="zoom" min="20" max="130" value="60"><span id="zoomVal">100%</span></div>
+    <div class="zoom"><input type="range" id="zoom" min="20" max="300" value="60"><span id="zoomVal">100%</span></div>
   </div>
 </div>
 
@@ -1689,6 +1689,11 @@ function fitContent(){
 function applyDisplay(z){
   dispZoom=z;
   scalerEl.style.transform=`scale(${z})`;
+  // transform은 자리(레이아웃)를 바꾸지 않으므로, 확대·축소한 만큼 여백으로 자리를 맞춰
+  // 크게 확대해도 왼쪽·아래가 잘리지 않고 끝까지 스크롤되게 한다
+  const sw=scalerEl.offsetWidth, sh=scalerEl.offsetHeight;
+  scalerEl.style.marginRight=(sw*(z-1))+"px";
+  scalerEl.style.marginBottom=(sh*(z-1))+"px";
   document.getElementById("zoomVal").textContent=Math.round(z*100)+"%";
   const sl=document.getElementById("zoom");
   if(+sl.value!==Math.round(z*100)) sl.value=Math.round(z*100);
@@ -1705,6 +1710,23 @@ function fitToViewport(){
 function measure(){ layoutPage(); fitToViewport(); }
 
 document.getElementById("zoom").addEventListener("input",e=>{ applyDisplay(+e.target.value/100); });
+// 마우스 휠로 확대·축소 — 커서가 가리키는 곳을 중심으로. (화면 이동은 스페이스+드래그나 스크롤바)
+document.getElementById("scroller").addEventListener("wheel", e=>{
+  if(document.getElementById("deOverlay").classList.contains("open")) return;
+  if(!e.deltaY) return;
+  e.preventDefault();
+  const sc=document.getElementById("scroller");
+  const dy=e.deltaMode===1 ? e.deltaY*33 : e.deltaY;           // 줄 단위 휠 보정
+  const z0=dispZoom, z1=Math.max(.2, Math.min(3, z0*Math.exp(-dy*0.0015)));
+  if(z1===z0) return;
+  const r0=scalerEl.getBoundingClientRect();
+  const px=(e.clientX-r0.left)/z0, py=(e.clientY-r0.top)/z0;    // 커서 아래의 용지 좌표
+  applyDisplay(z1);
+  const r1=scalerEl.getBoundingClientRect();
+  const dx=r1.left+px*z1-e.clientX, dyy=r1.top+py*z1-e.clientY;
+  const before=sc.scrollLeft; sc.scrollLeft+=dx;
+  window.scrollBy(dx-(sc.scrollLeft-before), dyy);
+}, {passive:false});
 document.getElementById("btnFit").addEventListener("click",fitToViewport);
 
 function pageRule(){
