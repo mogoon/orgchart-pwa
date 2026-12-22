@@ -115,7 +115,27 @@
     const msg = TE.encode(["RZ2", method, path, ts, nonce, await RZ.sha256hex(raw)].join("\n"));
     return { ts, nonce, sig: b64u(await C.sign({ name: "ECDSA", hash: "SHA-256" }, dev.sign.privateKey, msg)) };
   };
+  // 열쇠 교체(rotate)는 남는 기기마다 봉투를 싣는다 — 본문 64KB(기기 63대쯤)를 넘지 않게 ROTATE_PART 대씩 나눠 보낸다.
+  //   중계는 마지막 묶음에서 한꺼번에 적용하고, 중간에 실패하면 열쇠는 그대로다(그 실패 응답을 돌려준다 — sync 뒤 다시). 적으면 전처럼 요청 하나
+  //   ROTATE_ONE 대까지는 꼭 요청 하나로 보낸다 — 나눠 받기를 모르는 옛 중계는 묶음 하나를 교체 전체로 알아 나머지 기기를 끊는다(옛 중계는 61대까지라 그 안에서는 나누지 않는다)
+  RZ.ROTATE_PART = 50; RZ.ROTATE_ONE = 64;
   RZ.request = async (relay, app, group, dev, method, sub, body) => {
+    if (method === "POST" && sub === "rotate" && body && body.envs && !body.part) {
+      const ids = Object.keys(body.envs), of = Math.ceil(ids.length / RZ.ROTATE_PART);
+      if (ids.length > RZ.ROTATE_ONE && of > 1) {
+        const id = hex(rand(16)); let r = null;
+        for (let n = 0; n < of; n++) {
+          const envs = {}, names = {};
+          for (const k of ids.slice(n * RZ.ROTATE_PART, (n + 1) * RZ.ROTATE_PART)) { envs[k] = body.envs[k]; if (body.names && body.names[k]) names[k] = body.names[k]; }
+          r = await send1(relay, app, group, dev, method, sub, Object.assign({}, body, { envs, names, part: { id, n, of } }));
+          if (!r.ok) return r;
+        }
+        return r;
+      }
+    }
+    return send1(relay, app, group, dev, method, sub, body);
+  };
+  const send1 = async (relay, app, group, dev, method, sub, body) => {
     const path = "/rz/v2/" + app + "/" + group + "/" + sub, raw = body == null ? "" : JSON.stringify(body);
     const s = await signMsg(dev, method, path, raw);
     const headers = Object.assign({ "rz-dev": dev.id, "rz-ts": s.ts, "rz-nonce": s.nonce, "rz-sig": s.sig }, raw ? { "content-type": "application/json" } : {});

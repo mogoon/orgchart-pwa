@@ -13,7 +13,7 @@ const RZ = globalThis.RZ;
 export const APP_ID = "grooveplay.directory";
 const KIND = "directory.org/1";
 export const MAX_BYTES = 2 * 1024 * 1024;      // 묶음 하나(중계 등록부 itemBytes 와 같게)
-export const MAX_PCS = 60;                      // 받는 PC 상한(중계 등록부 devices 61 = 원본 1 + 60). 중계의 열쇠 교체가 한 번에 기기 63대까지라 더 올리려면 중계부터 고쳐야 한다
+export const MAX_PCS = 60;                      // 받는 PC 상한(운영 중계 등록부 devices 61 = 원본 1 + 60). 500대용 중계(기기 501, 열쇠 교체 나눠 받기)가 운영에 배포된 뒤에만 올릴 것
 const SEND_AT_ONCE = 4;                         // 한꺼번에 보내는 PC 수(나머지는 줄 서서)
 const CODE_RE = /DIRSHARE#p=[0-9a-f]{32}\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}/;
 RZ.dbName = "directory-rz";
@@ -369,14 +369,17 @@ export class ShareAgent extends Base {
     await RZ.kv.set("gkey", { kv: this.kv, key: K }); await RZ.kv.set("ver", 0);
     await RZ.persist();
     await req(p.group, this.dev, "POST", "name", { name: await RZ.seal(K, { name: this.name }, RZ.nameAad(APP_ID, p.group, this.dev.id)) }).catch(() => null);
-    this.state = "pending"; this.emit();
+    this.state = "pending"; this.wn = 0; this.emit();
     this.waitApproval();
   }
 
   waitApproval() {
     clearTimeout(this.wt);
     if (this.state !== "pending" || this.stopped) return;
-    this.wt = setTimeout(async () => { await this.sync(); this.waitApproval(); }, 5000);
+    // 대기 중인 PC가 많아도 같은 순간에 몰리지 않게 간격을 흩고, 1분이 지나면 느리게 묻는다(중계는 같은 IP를 10초에 600번까지만 받는다)
+    this.wn = (this.wn || 0) + 1;
+    const base = this.wn > 12 ? 15000 : 5000;
+    this.wt = setTimeout(async () => { await this.sync(); this.waitApproval(); }, base + Math.random() * base);
   }
 
   async sync() {
@@ -384,7 +387,12 @@ export class ShareAgent extends Base {
     let r;
     try { r = await req(this.group, this.dev, "GET", "sync"); } catch { this.error = "중계에 연결하지 못했습니다"; this.emit(); this.retry(); return; }
     if (gone(r)) { await this.closed(r.data.error === "no_group" ? "원본 PC가 공유를 끝냈습니다" : "원본 PC에서 이 PC를 끊었습니다"); return; }
-    if (!r.ok) { this.error = errText(r); this.emit(); return; }
+    if (!r.ok) {
+      this.error = errText(r); this.emit();
+      // 너무 많이 몰려 거절(429)되면 옛 열쇠에 머물지 않게 흩어서 다시 묻는다
+      if (r.status === 429 && this.state === "linked") { clearTimeout(this.rt); this.rt = setTimeout(() => this.sync(), 3000 + Math.random() * 27000); }
+      return;
+    }
     this.error = null;
     this.pcOnline = !!r.data.pcOnline;
     // 원본 PC 이름 — 잇기 대기 중에도 보여 줘서 엉뚱한(가짜) 원본 PC에 이어졌는지 알아채게
@@ -434,7 +442,13 @@ export class ShareAgent extends Base {
       if (m.online && !was) this.sendRaw({ t: "hello", have: this.ver });
       return;
     }
-    if (m.t === "kv") { await this.sync(); return; }
+    if (m.t === "kv") {
+      // 열쇠 교체 알림에 이 PC의 새 봉투가 같이 오면 바로 연다(수백 대가 한꺼번에 중계에 묻지 않게). 없거나 못 열면 전처럼 묻는다
+      if (m.env && Number.isSafeInteger(m.kv) && m.kv > this.kv) {
+        try { const K = await RZ.unwrap(m.env, this.dev, APP_ID, this.group, false); this.K = K; this.kv = m.kv; await RZ.kv.set("gkey", { kv: this.kv, key: K }); return; } catch { /* 아래에서 묻는다 */ }
+      }
+      await this.sync(); return;
+    }
     if (m.t === "start") {
       let meta;
       try { meta = await RZ.open(this.K, m.meta, RZ.metaAad(APP_ID, this.group, m.item, this.kv)); } catch { this.sendRaw({ t: "reject", item: m.item, why: "meta" }); this.sync(); return; }
