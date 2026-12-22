@@ -2350,13 +2350,14 @@ function fromDirectory(saved){
   const underNodes=new Set(unders.values());
   const count=(p,n)=>{ if(underNodes.has(p)) under.set(p,(under.get(p)||0)+n); };
 
+  let none=null;   // 맨 위 칸 직속 부서들이 함께 매달리는 빈 칸(하나만 만든다 → 상하 배치에서 한 단으로 모인다)
   depts.forEach(x=>{
     if(x===exec || x.chief || x.mode==="hide") return;
     total+=x.n;
     // 소속: 직접 지정한 값(under) → 없으면 순서로 정해진 차장(auto). "-"는 맨 위 칸 직속.
     // 차장 줄이 있는데 직속인 부서는 담당관·수석과 같은 줄에 서도록
     // 차장 줄 자리에 세로선만 있는 빈 칸을 하나 끼운다(필요할 때만 만든다)
-    let none=null, base=null;
+    let base=null;
     const getNone=()=>{
       if(none) return none;
       if(unders.size){ none=add(newNode({parent:root.id, ghost:true, childLayout:"h"})); root.children.push(none.id); }

@@ -253,8 +253,8 @@
     .rail-under .rail-hint{padding:0 9px 2px}
     .uchip{padding:9px 12px;border-radius:11px;background:var(--field);font-size:12.5px;font-weight:700;
       border:1.5px dashed transparent}
-    .uchip:not(.none){cursor:pointer}
-    .uchip:not(.none):hover{background:var(--press)}
+    .uchip{cursor:pointer}
+    .uchip:hover{background:var(--press)}
     .uchip.none{font-weight:600;color:var(--sub)}
     .uchip.dz-into{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
     .rail-list .ut{font-size:10px;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:1.5px 6px;
@@ -357,7 +357,7 @@
   <div class="sheet">
     <h3>소속 지정</h3>
     <div class="fld"><label>윗사람</label><select id="uWho"></select>
-      <div class="hint">이 사람 밑에 둘 담당관·수석·실장을 모두 체크하세요. 체크를 풀면 소속이 없어집니다.</div></div>
+      <div class="hint">이 사람 밑에 둘 담당관·수석·실장을 모두 체크하세요. 차장 밑이 아닌 독립 라인은 "맨 위 칸 직속"을 골라 체크합니다.</div></div>
     <div class="fld ulist" id="uList"></div>
     <div class="sheet-btns">
       <button class="b-cancel" id="uCancel">취소</button>
@@ -682,7 +682,7 @@ function render(){
     rl.style.maxHeight=`calc(100vh - ${off+16}px)`;
     rl.scrollTop=railScroll;
     list.querySelectorAll('.dept,.team-head').forEach(el=>{ el.style.scrollMarginTop=off+'px'; });
-    rl.querySelectorAll('.uchip:not(.none)').forEach(c=>{ c.onclick=()=>openUnder(c.dataset.under); });
+    rl.querySelectorAll('.uchip').forEach(c=>{ c.onclick=()=>openUnder(c.dataset.under); });
     rl.querySelectorAll('.rt').forEach(b=>{
       b.onclick=()=>{
         const t=[...list.querySelectorAll(`.dept[data-di="${b.dataset.di}"] .team-head`)]
@@ -898,8 +898,9 @@ function renderUnderList(){
 function openUnder(rank){
   const ts=execTitles();
   if(!ts.length){ alert('처장, 차장처럼 책임자 한 사람만 있는 부서를 만들어 두면 그 차장 밑으로 다른 부서를 지정할 수 있습니다.'); return; }
-  uWho.innerHTML=ts.map(t=>`<option value="${esc(t.rank)}">${esc(t.rank)} ${esc(t.name)}</option>`).join('');
-  uWho.value = ts.some(t=>t.rank===rank) ? rank : ts[0].rank;
+  uWho.innerHTML=ts.map(t=>`<option value="${esc(t.rank)}">${esc(t.rank)} ${esc(t.name)}</option>`).join('')+
+    '<option value="">맨 위 칸 직속 — 차장 밑이 아닌 독립 라인</option>';
+  uWho.value = rank==='' ? '' : (ts.some(t=>t.rank===rank) ? rank : ts[0].rank);
   renderUnderList();
   uMask.classList.add('show');
 }
@@ -911,9 +912,13 @@ document.getElementById('uSave').onclick=()=>{
   const r=uWho.value, units=underUnits();
   uList.querySelectorAll('input[type=checkbox]').forEach(cb=>{
     const u=units[+cb.dataset.i]; if(!u) return;
+    const d=ORG[u.di];
+    if(r==='' && !cb.checked && u.cur===''){       // 직속에서 풀면 부서 순서대로(자동) 되돌린다
+      if(u.team===null) d.under=''; else { const tu=Object.assign({}, d.teamUnder); delete tu[u.team]; d.teamUnder=tu; if(d.under==='-') d.under=''; }
+      return;
+    }
     const to = cb.checked ? r : (u.cur===r ? '' : null);   // 체크 → 이 사람 밑, 풀림 → 소속 없음, 그 외는 그대로
     if(to===null || to===u.cur) return;
-    const d=ORG[u.di];
     if(u.team===null) applyDeptUnder(d,to); else applyTeamUnder(d,u.team,to);
   });
   save(); closeUnder(); render();
