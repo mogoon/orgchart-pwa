@@ -92,6 +92,8 @@
   .tcol.reset{background:#fff;font-size:11px;line-height:1;color:var(--muted);}
 
   /* ---------- Canvas ---------- */
+  body.pan-ready, body.pan-ready *{cursor:grab !important;}
+  body.panning, body.panning *{cursor:grabbing !important; user-select:none !important;}
   .scroller{overflow:auto; padding:26px 26px 72px; min-height:calc(100vh - 54px); text-align:center;}
   #pageScaler{display:inline-block; transform-origin:top center;}
   #page{
@@ -199,7 +201,7 @@
   .card .body{padding:3px 5px; text-align:center;}
   .card .ti{display:block; color:var(--card-sec,#5a6571); font-size:.82em; line-height:1.15;}
   .card .nm{display:block; font-weight:700; font-size:1.05em; letter-spacing:.5px; word-break:keep-all; color:var(--card-pri,#1f2933);}
-  .card .ph{display:block; color:var(--ph-color, var(--card-sec,#5a6571)); font-size:.82em; font-variant-numeric:tabular-nums; line-height:1.15; word-break:break-all;}
+  .card .ph{display:block; color:var(--ph-color, var(--card-sec,#5a6571)); font-size:.82em; font-variant-numeric:tabular-nums; line-height:1.15; word-break:break-all; white-space:pre-line;}
   /* optional photo (headshot) inside a card */
   .card .photo{text-align:center; margin:1px 0 3px;}
   .card .photo .pf{position:relative; display:inline-block; line-height:0;}
@@ -215,6 +217,8 @@
   /* hide empty sections entirely when nothing inside */
   .card .head.empty{display:none;}
   .card .body.empty{display:none;}
+  /* 같은 줄의 다른 칸(팀)에 이름표가 있으면 빈 이름표 자리를 남겨 이름 높이를 맞춘다 */
+  .card .head.empty.keep{display:block;}
   /* 마우스를 올리거나 편집 중이면 숨긴 빈 영역도 펼쳐 입력 가능하게 */
   .card:hover .head.empty, .card:hover .body.empty,
   .card:focus-within .head.empty, .card:focus-within .body.empty{display:block;}
@@ -416,7 +420,7 @@
 </div>
 
 <div class="tips no-print">
-  글자를 클릭하면 바로 수정 · 칸에 마우스를 올리면 <b>＋·×</b> 버튼 · 드래그해 칸 <b>가운데</b>에 놓으면 하위로, <b>좌·우 가장자리</b>에 놓으면 같은 레벨로 이동 · 칸 선택 후 <b>🖼 사진</b>으로 사진 넣기 · 단축키
+  <b>스페이스</b>를 누른 채 끌면 화면 이동 · 글자를 클릭하면 바로 수정 · 칸에 마우스를 올리면 <b>＋·×</b> 버튼 · 드래그해 칸 <b>가운데</b>에 놓으면 하위로, <b>좌·우 가장자리</b>에 놓으면 같은 레벨로 이동 · 칸 선택 후 <b>🖼 사진</b>으로 사진 넣기 · 단축키
   <kbd>Tab</kbd> 하위추가 <kbd>Enter</kbd> 형제추가 · 삭제는 <b>🗑 버튼·× 아이콘</b> · <b>자동 저장됨</b>
 </div>
 
@@ -1063,7 +1067,27 @@ function childrenHTML(node, depth){
 
 /* 같은 행(깊이)의 칸 높이를 최대값으로 통일 — 텍스트가 길어 박스가 커져도
    옆 열과 행 위치가 어긋나지 않게 */
+// 형제 칸 중 이름표(부서·팀명)가 있는 칸과 없는 칸이 섞여 있으면,
+// 없는 칸에도 같은 높이의 빈 이름표 자리를 둬서 이름 위치를 맞춘다
+function alignHeads(){
+  const heads=[...chartEl.querySelectorAll(".card > .head")];
+  heads.forEach(h=>{ h.classList.remove("keep"); h.style.minHeight=""; });
+  const groups=new Map();
+  chartEl.querySelectorAll(".card:not(.ghost):not(.blank)").forEach(c=>{
+    const n=state.nodes[c.dataset.id]; if(!n) return;
+    const k=n.parent||"";
+    if(!groups.has(k)) groups.set(k,[]);
+    groups.get(k).push(c.querySelector(":scope > .head"));
+  });
+  groups.forEach(list=>{
+    const full=list.filter(h=>!h.classList.contains("empty"));
+    if(!full.length || full.length===list.length) return;
+    const max=Math.max(...full.map(h=>h.offsetHeight));
+    list.forEach(h=>{ if(h.classList.contains("empty")) h.classList.add("keep"); h.style.minHeight=max+"px"; });
+  });
+}
 function equalizeRows(){
+  alignHeads();
   const cards=[...chartEl.querySelectorAll(".card")];
   cards.forEach(c=>{ c.style.minHeight=""; });
   const byDepth={};
@@ -1128,7 +1152,8 @@ chartEl.addEventListener("input", e=>{
   if(!el) return;
   const card = el.closest("[data-id]");
   const node = state.nodes[card.dataset.id];
-  let val = el.textContent;
+  // 전화 칸은 줄바꿈(내선 / 휴대폰)을 보존
+  let val = el.dataset.field==="ph" ? el.innerText.replace(/\n+$/,"") : el.textContent;
   if(el.dataset.field==="cnt"){ val = val.replace(/[()]/g,""); } // store raw number
   node[el.dataset.field] = val;
   // 입력 즉시 칸의 빈 영역 상태 갱신 (재렌더 없이 클래스만 — 편집 중 DOM 유지)
@@ -1412,6 +1437,38 @@ document.addEventListener("keydown", e=>{
   if(document.getElementById("deOverlay").classList.contains("open")) return;
   if(e.key==="Tab" && selId){ e.preventDefault(); op("addChild"); }
 });
+
+/* 스페이스를 누른 채 끌면 화면 이동 (글자 입력 중에는 평소대로 띄어쓰기) */
+(function(){
+  const sc=document.getElementById("scroller");
+  let ready=false, pan=null;
+  const typing=()=>{ const a=document.activeElement;
+    return !!a && (a.isContentEditable || a.tagName==="INPUT" || a.tagName==="TEXTAREA" || a.tagName==="SELECT"); };
+  const stop=()=>{ ready=false; pan=null; document.body.classList.remove("pan-ready","panning"); };
+  document.addEventListener("keydown", e=>{
+    if(e.code!=="Space" || typing()) return;
+    if(document.getElementById("deOverlay").classList.contains("open")) return;
+    e.preventDefault();              // 스페이스로 페이지가 내려가는 것 방지
+    if(!ready){ ready=true; document.body.classList.add("pan-ready"); }
+  });
+  document.addEventListener("keyup", e=>{ if(e.code==="Space") stop(); });
+  window.addEventListener("blur", stop);
+  document.addEventListener("mousedown", e=>{
+    if(!ready || e.button!==0) return;
+    e.preventDefault(); e.stopPropagation();   // 칸 끌기·글자 선택 대신 화면 이동
+    pan={x:e.clientX, y:e.clientY, sl:sc.scrollLeft, st:sc.scrollTop, wx:window.scrollX, wy:window.scrollY};
+    document.body.classList.add("panning");
+  }, true);
+  document.addEventListener("mousemove", e=>{
+    if(!pan) return;
+    const dx=e.clientX-pan.x, dy=e.clientY-pan.y;
+    sc.scrollLeft=pan.sl-dx; sc.scrollTop=pan.st-dy;
+    // 스크롤러가 못 움직인 만큼은 창 스크롤로
+    window.scrollTo(pan.wx-dx-(sc.scrollLeft-pan.sl+dx), pan.wy-dy-(sc.scrollTop-pan.st+dy));
+  });
+  document.addEventListener("mouseup", ()=>{ if(pan){ pan=null; document.body.classList.remove("panning"); } });
+  document.addEventListener("click", e=>{ if(ready){ e.preventDefault(); e.stopPropagation(); } }, true);
+})();
 
 /* ------------------------------------------------------------------ */
 /* Drag & drop reparenting                                             */
@@ -2168,7 +2225,9 @@ function fromDirectory(saved){
   const c=v=>String(v==null?"":v).trim().slice(0,120);
   // 연락처에서 책임자를 직접 지정했으면 그 값, 아니면 직급으로 추정
   const isHead=m=>typeof m.lead==="boolean" ? m.lead : HEAD_RANK.test(c(m.rank));
-  const phone=m=>{ const e=c(m.ext), mo=c(m.mobile); return e ? "("+e+")" : mo; };
+  // 내선 아래 줄에 휴대폰(앞의 010은 생략)
+  const phone=m=>{ const e=c(m.ext), mo=c(m.mobile).replace(/^010[-\s.]?/,"");
+    return [e ? "("+e+")" : "", mo].filter(Boolean).join("\n"); };
   company=c(company)||"조직도";
 
   const nodes={}; const add=n=>{ nodes[n.id]=n; return n; };
