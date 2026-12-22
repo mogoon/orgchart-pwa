@@ -114,6 +114,10 @@
   .dept.open .team-head.show{animation:pop .3s ease forwards}
   .team-head .tline{width:3px;height:11px;border-radius:2px;background:var(--accent);opacity:.6}
   .team-head .tname{font-size:12px;color:var(--sub);font-weight:700}
+  .team-head .tup{margin-left:auto;font:inherit;font-size:11px;font-weight:700;color:var(--accent);background:var(--accent-soft);
+    border:0;border-radius:999px;padding:4px 10px;cursor:pointer}
+  .sheet .b-split{width:100%;margin:2px 0 10px;padding:11px;border-radius:12px;border:1.5px dashed var(--line);background:none;
+    color:var(--accent);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 
   /* 인원 행 */
   .m{display:flex;gap:12px;align-items:center;padding:10px 16px;cursor:default;
@@ -378,6 +382,7 @@
       <option value="hide">기구표에서 제외</option>
     </select>
       <div class="hint">자동: 첫 부서가 책임자만으로 이뤄지면 기관장단, 부서장 없이 팀마다 책임자가 있으면 팀 펼침으로 봅니다.</div></div>
+    <button class="b-split" id="dSplit" style="display:none">팀을 각각 부서로 나누기</button>
     <div class="sheet-btns">
       <button class="b-del" id="dDelete" style="display:none">삭제</button>
       <button class="b-cancel" id="dCancel">취소</button>
@@ -627,7 +632,9 @@ function render(){
           th.className='team-head';
           th.dataset.team=team;
           if(open){th.classList.add('show');th.style.animationDelay=(idx*45)+'ms';}
-          th.innerHTML=`<span class="tline"></span><span class="tname">${hl(team,query)}</span>`;
+          th.innerHTML=`<span class="tline"></span><span class="tname">${hl(team,query)}</span>`+
+            (editMode && !query ? `<button class="tup" title="이 팀을 독립된 부서로 만듭니다">부서로 올리기</button>` : '');
+          if(editMode && !query) th.querySelector('.tup').onclick=()=>promoteTeam(di,team);
           mm.appendChild(th);
         }
       }
@@ -1109,6 +1116,7 @@ function openDeptAdd(){
   dEditRef=null;
   document.getElementById('dTitle').textContent='부서 추가';
   document.getElementById('dDelete').style.display='none';
+  document.getElementById('dSplit').style.display='none';
   dName.value=''; dFloor.value=''; dChart.value=''; fillUnder('');
   dMask.classList.add('show'); dName.focus();
 }
@@ -1119,9 +1127,40 @@ function openDeptEdit(di){
   dName.value=ORG[di].dept; dFloor.value=ORG[di].floor||''; dChart.value=ORG[di].chart||'';
   if(dChart.value!==(ORG[di].chart||'')) dChart.value='';
   fillUnder(ORG[di].under, ORG[di]);
+  const nt=teamCounts(ORG[di]).length, sp=document.getElementById('dSplit');
+  sp.style.display = nt ? 'block' : 'none';
+  sp.textContent=`팀 ${nt}개를 각각 부서로 나누기`;
   dMask.classList.add('show'); dName.focus();
 }
 function closeDept(){ dMask.classList.remove('show'); }
+// 팀을 독립된 부서로 올린다: 원래 부서 바로 뒤(at)에 놓여 같은 차장 밑에 남고, 층·소속 지정도 따라간다
+function liftTeam(d,team,at){
+  const moved=d.members.filter(m=>(m.team||'').trim()===team);
+  if(!moved.length) return false;
+  d.members=d.members.filter(m=>(m.team||'').trim()!==team);
+  const tu=Object.assign({}, d.teamUnder), u=tu[team]||d.under||'';
+  delete tu[team]; d.teamUnder=tu;
+  moved.forEach(m=>{ m.team=''; });
+  ORG.splice(at,0,{dept:team, floor:d.floor||'', chart:'', under:u, members:moved});
+  return true;
+}
+function promoteTeam(di,team){
+  const d=ORG[di]; if(!d) return;
+  if(!confirm(`"${team}"을(를) "${d.dept}"에서 떼어 독립된 부서로 만들까요?`)) return;
+  if(!liftTeam(d,team,di+1)) return;
+  if(!d.members.length) ORG.splice(di,1);      // 남은 사람이 없으면 빈 부서는 지운다
+  save(); render();
+}
+document.getElementById('dSplit').onclick=()=>{
+  const di=dEditRef, d=ORG[di]; if(!d) return;
+  const teams=teamCounts(d).map(([t])=>t);
+  const rest=d.members.filter(m=>!(m.team||'').trim()).length;
+  if(!confirm(`"${d.dept}"의 팀 ${teams.length}개를 각각 부서로 나눌까요?\n`+
+      (rest ? `팀이 없는 ${rest}명은 "${d.dept}"에 남습니다.` : `"${d.dept}" 부서는 없어집니다.`))) return;
+  teams.forEach((t,i)=>liftTeam(d,t,di+1+i));
+  if(!d.members.length) ORG.splice(di,1);
+  save(); closeDept(); render();
+};
 document.getElementById('dCancel').onclick=closeDept;
 dMask.addEventListener('click',e=>{ if(e.target===dMask) closeDept(); });
 document.getElementById('dSave').onclick=()=>{
