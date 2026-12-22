@@ -563,13 +563,13 @@ function render(){
           ${titles.map(t=>`<div class="uchip" data-under="${esc(t.rank)}">${esc(t.rank)} ${esc(t.name)}</div>`).join('')}
           <div class="uchip none" data-under="">맨 위 칸 직속</div>
         </div>`:''}
-        <div class="rail-hint">이름카드를 끌어 부서나 팀에 놓으면 이동합니다.</div>
+        <div class="rail-hint">이름카드를 끌어 부서나 팀에 놓으면 이동합니다. 차장 부서를 끌면 그 밑의 부서들도 함께 옮겨집니다.</div>
         ${ORG.map((d,i)=>{
           const canU = titles.length && !plan.chiefs.has(d) && d.chart!=='hide';   // 지휘부 부서 자신은 소속을 갖지 않음
           const du = canU ? plan.deptUnder(d) : '';
           const flat = canU && isFlatDept(d);              // 팀 펼침 부서는 팀(수석)마다 소속 지정 가능
           return `
-        <button class="ri" data-di="${i}" ${canU?'draggable="true"':''}>
+        <button class="ri" data-di="${i}" draggable="true">
           <span class="dot" style="--av:${colorFor(d.dept||'?')}"></span>
           <span class="rn">${esc(d.dept)}</span>
           ${canU&&!flat&&du?`<span class="ut" title="${esc(du)}">${esc(du)}</span>`:''}
@@ -847,7 +847,7 @@ list.addEventListener('drop',e=>{
   if(!dragCtx) return;
   e.preventDefault();
   const chip=e.target.closest('.uchip');
-  if(chip){ if(dragCtx.type!=='member') setUnder(dragCtx, chip.dataset.under); }
+  if(chip){ if(dragCtx.type!=='member' && !(dragCtx.type==='dept' && isChiefDept(ORG[dragCtx.di]))) setUnder(dragCtx, chip.dataset.under); }
   else if(dragCtx.type==='member') dropMember(e);
   else if(dragCtx.type==='dept') dropDept(e);
   cleanupDrag();
@@ -962,6 +962,20 @@ function dropDept(e){
   if(!overD) return;
   const to=+overD.dataset.di;
   if(to===from) return;
+  // 차장 부서를 끌면 그 밑의 부서들(다음 차장 부서 전까지)도 한 묶음으로 함께 옮긴다
+  const plan=chartPlan(), first=ORG.find(isChiefDept);
+  const starts=ORG.map((d,i)=>(plan.chiefs.has(d) && d!==first) ? i : -1).filter(i=>i>=0);
+  if(starts.includes(from)){
+    const end=i=>{ const n=starts.find(x=>x>i); return (n===undefined ? ORG.length : n)-1; };   // 묶음의 마지막 자리
+    const fe=end(from);
+    if(to>from && to<=fe) return;                      // 자기 묶음 안에 놓으면 그대로
+    const ts=[...starts].reverse().find(x=>x<=to);     // 놓은 곳이 속한 묶음의 시작
+    let at = to<from ? (ts===undefined ? starts[0] : ts) : end(ts)+1;
+    const block=ORG.splice(from, fe-from+1);
+    if(from<at) at-=block.length;
+    ORG.splice(at,0,...block);
+    save(); render(); return;
+  }
   let insertAt=isBefore(overD,e.clientY)?to:to+1;
   const [d]=ORG.splice(from,1);
   if(from<insertAt) insertAt--;
