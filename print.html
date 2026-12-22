@@ -119,6 +119,17 @@
 
   ul.children{margin:0; padding:0; list-style:none;}
 
+  /* 위아래로 쌓는 묶음 배치(차장별 상·하단): 왼쪽 세로줄에서 각 묶음의 머리 칸으로 가지가 뻗는다 */
+  ul.children.s{position:relative; padding:22px 0 0 26px; display:flex; flex-direction:column; align-items:stretch;}
+  ul.children.s::before{content:''; position:absolute; top:0; left:0; width:50%; height:11px;
+    border-right:1px solid var(--line); border-bottom:1px solid var(--line); box-sizing:border-box;}
+  ul.children.s > li{list-style:none; position:relative; display:flex; flex-direction:column; align-items:center;}
+  ul.children.s > li + li{margin-top:26px;}
+  ul.children.s > li::before{content:''; position:absolute; left:-26px; top:-11px; width:calc(50% + 26px); height:calc(11px + 1.6em);
+    border-left:1px solid var(--line); border-bottom:1px solid var(--line); box-sizing:border-box;}
+  ul.children.s > li + li::before{top:-27px; height:calc(27px + 1.6em);}
+  ul.children.s > li:not(:last-child)::after{content:''; position:absolute; left:-26px; top:0; bottom:0; border-left:1px solid var(--line);}
+
   /* horizontal (tree) layout */
   ul.children.h{position:relative; padding-top:18px; display:flex; justify-content:center; align-items:flex-start;}
   ul.children.h::before{content:''; position:absolute; top:0; left:50%; height:18px; border-left:1px solid var(--line);}
@@ -338,6 +349,7 @@
       <span class="tb-cap">용지</span>
       <button class="tb" id="btnPaper" title="용지 크기 A4 ↔ A3">📄 A4</button>
       <button class="tb" id="btnOrient" title="용지 방향 가로 ↔ 세로">⤢ 가로</button>
+      <button class="tb" id="btnStack" title="차장별 묶음을 옆으로 나란히 ↔ 위아래로 쌓기" style="display:none">⇵ 상하 배치</button>
     </div>
 
     <span class="tb-spacer"></span>
@@ -1055,7 +1067,7 @@ function cardHTML(node, depth){
 
 function childrenHTML(node, depth){
   if(!node.children || node.children.length===0) return "";
-  const cls = node.childLayout==="v" ? "v" : "h";
+  const cls = node.childLayout==="v" ? "v" : node.childLayout==="s" ? "s" : "h";
   const cd = (depth||0)+1;
   const inner = node.children.map(cid=>{
     const c = state.nodes[cid];
@@ -2382,10 +2394,16 @@ function fromDirectory(saved){
   const meta=Object.assign({ date:`${now.getFullYear()}. ${now.getMonth()+1}. ${now.getDate()}. 현재`, addr:"",
     orient:"landscape", paper: total>60?"A3":"A4", font:1.4 }, saved&&saved.meta||{});
   // 제목은 손대지 않았다면 회사명을 따라간다
+  // 차장별 묶음을 위아래로 쌓기: 옆으로 너무 길어 종이 아래가 비는 것을 줄인다.
+  // 따로 고르지 않았으면 차장이 둘 이상이고 인원이 많을 때 자동으로 켠다
+  const blocks=root.children.length;
+  const stack = blocks>=2 && unders.size>=1 && (meta.stack==="on" || (meta.stack!=="off" && unders.size>=2 && total>120));
+  if(stack) root.childLayout="s";
   const auto=company+" 기구표";
   if(!meta.title || meta.title===meta.autoTitle) meta.title=auto;
   meta.autoTitle=auto;
-  return { meta, footer:(saved&&Array.isArray(saved.footer))?saved.footer:[], rootId:root.id, nodes, total };
+  return { meta, footer:(saved&&Array.isArray(saved.footer))?saved.footer:[], rootId:root.id, nodes, total,
+           stack, canStack: blocks>=2 && unders.size>=1 };
 }
 
 (async function init(){
@@ -2393,7 +2411,13 @@ function fromDirectory(saved){
   const gen = fromDirectory(saved);
   if(gen){
     document.getElementById("srcNote").textContent=`연락처 ${gen.total}명에서 자동 생성 · 칸 수정은 다음에 열면 사라져요`;
-    delete gen.total;
+    const sb=document.getElementById("btnStack");
+    if(gen.canStack){
+      const on=gen.stack;
+      sb.style.display=""; sb.textContent = on ? "⇵ 상하 배치" : "⇄ 좌우 배치";
+      sb.addEventListener("click", async ()=>{ state.meta.stack = on ? "off" : "on"; await save(); location.reload(); });
+    }
+    delete gen.total; delete gen.stack; delete gen.canStack;
   }
   state = gen || saved || dummyState(true);   // 연락처 데이터가 없으면: 저장된 작업 / 예시
   if(!state.meta) state.meta={title:"조직도",orient:"landscape",paper:"A4"};
