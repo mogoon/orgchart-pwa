@@ -1582,6 +1582,7 @@ function cleanPrint(p){
   put('stack', ['on','off'].includes(m.stack) ? m.stack : undefined);
   put('view', ['tree','box','list'].includes(m.view) ? m.view : undefined);
   put('directLine', ['on','off'].includes(m.directLine) ? m.directLine : undefined);
+  put('phBold', m.phBold==='on' ? 'on' : undefined);
   put('font', num(m.font,.5,3)); put('cardEm', num(m.cardEm,3.5,9));
   ['titleFont','infoFont','footFont'].forEach(k=>put(k,num(m[k],.2,5)));
   ['titleColor','infoColor','footColor','phColor'].forEach(k=>put(k,hex(m[k])));

@@ -114,6 +114,10 @@
     content:"★"; position:absolute; left:.12em; top:.02em; font-size:.72em; line-height:1; color:#d0021b; pointer-events:none;}
   body.showfav #chart.alt .or.fav::before{left:0; top:.2em; font-size:.6em;}
   body.showfav #chart.alt .zh.fav .n::before, body.showfav #chart.alt .dh.fav .n::before, body.showfav #chart.alt .ob-chief.fav .n::before{content:"★"; color:#d0021b; font-size:.7em; letter-spacing:0; margin-right:.15em; vertical-align:.15em;}
+  /* 전화번호 굵게(meta.phBold): 칸·상자형·명단형·메모의 번호 모두 */
+  body.phbold .card .ph, body.phbold #chart.alt [data-d] .x, body.phbold #chart.alt [data-d] .e, body.phbold #chart.alt [data-d] .m, body.phbold #chart.alt [data-d] .p,
+  body.phbold .mr .t, body.phbold .or.am .t, body.phbold .amr .t{font-weight:800;}
+  #btnPhBold.on{background:#1f2933; color:#fff;}
   /* 색은 세 모양이 함께 쓴다: 줄별 글씨 색(--card-pri), 전화번호 색(--ph-color) */
   #chart.alt [data-d]{color:var(--card-pri,#111); cursor:pointer;}
   #chart.alt [data-d] .r{color:var(--card-pri,#333);}
@@ -498,6 +502,7 @@
         <button class="tcol" data-phcolor="#2f6f4e" style="background:#2f6f4e" title="초록"></button>
         <button class="tcol" data-phcolor="#2f4f7e" style="background:#2f4f7e" title="남색"></button>
         <button class="tcol" data-phcolor="#9a3b4d" style="background:#9a3b4d" title="자주"></button>
+        <button class="tb" id="btnPhBold" title="전화번호(내선·휴대폰·메모의 번호)를 굵은 글씨로" style="font-weight:800">굵게</button>
       </div>
     </div>
   </div>
@@ -1463,6 +1468,11 @@ footEl.addEventListener("click", e=>{
     if(!f || ((f.title||f.text) && !confirm("이 메모를 지울까요?"))) return; state.footer.splice(i,1); }
   renderFootMeta(); placeMemos(); save();
 });
+// 전화번호 굵게: 글자 폭이 달라지므로 다시 그려 맞춘다
+document.getElementById("btnPhBold").addEventListener("click", ()=>{
+  if(state.meta.phBold==="on") delete state.meta.phBold; else state.meta.phBold="on";
+  delete chartEl.dataset.fit; render(); if(!isAlt()){ fitContent(); if(selId) selectNode(selId); } save();
+});
 document.getElementById("btnMemo").addEventListener("click", ()=>{
   state.footer.push({title:"",text:""}); renderFootMeta(); placeMemos(); save();
   const b=footEl.querySelector(`[data-foot="${state.footer.length-1}"] [data-footfield="title"]`); if(b) b.focus();
@@ -1473,6 +1483,7 @@ function applyMetaFonts(){
   f.style.setProperty("--title-fs", state.meta.titleFont||1);
   f.style.setProperty("--info-fs",  state.meta.infoFont||1);
   f.style.setProperty("--foot-fs",  state.meta.footFont||1);
+  { const on=state.meta.phBold==="on"; document.body.classList.toggle("phbold",on); document.getElementById("btnPhBold")?.classList.toggle("on",on); }
   // 전화번호 색: 지정 시 전역 override(모든 전화), 미지정이면 행/영역 색(--card-sec)을 따름
   const pc = state.meta.phColor==="ink" ? "#1f2933" : state.meta.phColor; // 구버전 "ink" 호환
   if(pc && pc[0]==="#") f.style.setProperty("--ph-color", pc);
