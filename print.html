@@ -378,6 +378,9 @@
   .od.amemo .amr{display:flex; gap:.6em; justify-content:space-between; break-inside:avoid;} .od.amemo .amr .t{white-space:nowrap; font-variant-numeric:tabular-nums;}
   .od.amemo .amr.sub{font-weight:800;}
   .oz.memo > .zh{background:#e6e9ee;}
+  .oz.memo{flex:0 0 auto !important;} .oz.memo > .zb{flex-wrap:nowrap; align-items:flex-start;}
+  .mcol{display:flex; flex-direction:column; gap:.35em; flex:none;}
+  .od.amemo .amr span{white-space:nowrap;} .od.amemo .amx{white-space:pre-wrap; max-width:16em;}
 
   /* tip bar */
   .tips{font-size:11.5px; color:var(--muted); padding:6px 14px; background:#f7f9fb; border-bottom:1px solid var(--border);}
@@ -419,6 +422,7 @@
       <button class="tb" id="btnStack" title="차장별 묶음을 옆으로 나란히 ↔ 위아래로 쌓기" style="display:none">⇵ 상하 배치</button>
       <button class="tb" id="btnDirect" title="차장 밑이 아닌 직속 부서(예: 상임위)와 맨 위 칸을 잇는 선을 두거나 없애기" style="display:none">│ 직속 선 있음</button>
       <button class="tb" id="btnFav" title="연락처에서 ☆로 즐겨찾기한 사람 이름 옆에 ★ 표시 — 이 PC에서만 보이는 표시라 기본은 꺼져 있어요" style="display:none">☆ 즐겨찾기 표시</button>
+      <button class="tb" id="btnPub" title="연락처 화면의 '공용 번호' 묶음을 기구표에 메모로 넣거나 뺍니다" style="display:none">☎ 공용 번호 넣음</button>
       <button class="tb" id="btnMemo" title="용지에 짧은 안내 글 상자를 더합니다. 전화번호 목록은 연락처 화면의 '공용 번호'에 넣으면 메모로 따라옵니다">＋ 메모</button>
     </div>
 
@@ -1228,6 +1232,15 @@ function altModel(){
 const dAttr=d=>{ const rc=safeHex(state.meta.rowColor && state.meta.rowColor[d]); return `data-d="${d|0}"${rc?` style="--card-pri:${rc}"`:""}`; };
 const p1HTML=m=>`<div class="p1 ${m.lead?"lead":""} ${m.s?"s-"+m.s:""} ${m.fav?"fav":""}" ${dAttr(m.d)}><span class="r">${esc(m.ti)}</span><span class="n">${esc(m.nm)}</span><span class="x xe">${esc(m.e)}</span><span class="x">${esc(m.m)}</span></div>`;
 const hp=m=>(m.e?`<span class="xe">${esc(m.e)}</span> `:"")+esc(m.m);
+// 상자형 메모 영역의 속: 메모를 k줄로 나눠(순서대로, 줄 수가 고르게) 나란히 세운다
+function memoCols(k){
+  const ms=memoData(true), tot=ms.reduce((a,m)=>a+memoRows(m)+1,0), cols=[[]]; let acc=0;
+  ms.forEach(m=>{ const n=memoRows(m)+1;
+    if(cols.length<k && cols[cols.length-1].length && acc+n/2>tot/k*cols.length) cols.push([]);
+    cols[cols.length-1].push(m); acc+=n; });
+  return cols.map(c=>`<div class="mcol">${c.map(m=>`<div class="od amemo"><div class="dh"><span class="t">${esc(m.title||"메모")}</span></div><div class="db">${
+    m.items ? m.items.map(it=>`<div class="amr ${it.tel?"":"sub"}"><span>${esc(it.name)}</span><span class="t">${esc(it.tel)}</span></div>`).join("") : `<div class="amx">${esc(m.text)}</div>`}</div></div>`).join("")}</div>`).join("");
+}
 function boxHTML(){
   const R=altModel();
   const team=(u,label)=>`<div class="otm"><div class="tl" ${dAttr(u.d)}>${esc(label)}</div><div class="ppl">${u.head?p1HTML(u.head):""}${u.people.map(p1HTML).join("")}</div></div>`;
@@ -1247,10 +1260,8 @@ function boxHTML(){
   if(R.people.length) zones.unshift({name:"", head:null, people:R.people, units:[], n:R.people.length, ghost:false, d:0});
   const col=state.meta.orient==="portrait";
   // 메모는 맨 끝 영역 하나로 흘려 넣는다(글씨는 다른 칸과 함께 맞춰짐)
-  const ms=memoData(true), mrows=ms.reduce((a,m)=>a+memoRows(m),0);
-  const mz=ms.length ? `<div class="oz memo" data-n="${Math.max(2,Math.round(mrows*.45))}" style="flex:${Math.max(2,Math.round(mrows*.45))} 1 0"><div class="zh"><span class="t">메모</span></div><div class="zb">${ms.map(m=>{
-      const n=memoRows(m), body=m.items ? m.items.map(it=>`<div class="amr ${it.tel?"":"sub"}"><span>${esc(it.name)}</span><span class="t">${esc(it.tel)}</span></div>`).join("") : `<div style="white-space:pre-wrap">${esc(m.text)}</div>`;
-      return `<div class="od amemo" style="flex:${n} 1 ${n>16?26:13}em"><div class="dh"><span class="t">${esc(m.title)}</span></div><div class="db" style="${n>16?"column-count:2; column-gap:1em":""}">${body}</div></div>`; }).join("")}</div></div>` : "";
+  // 메모는 맨 끝 영역 하나: 메모마다 한 단으로 쓰고, 몇 줄로 나란히 세울지는 fitAlt가 재 본다
+  const mz=memoData(true).length ? `<div class="oz memo"><div class="zh"><span class="t">메모</span></div><div class="zb">${memoCols(1)}</div></div>` : "";
   return `<div class="ob"><div class="ob-chief ${R.head&&R.head.fav?"fav":""}" ${dAttr(0)}><div class="t">${esc(R.name)}</div><div class="n">${esc(R.head?R.head.nm:"")}</div><div class="p">${R.head?hp(R.head):""}</div></div><div class="ob-body ${col?"col":""}">${zones.map(zone).join("")}${mz}</div></div>`;
 }
 function listHTML(){
@@ -1292,19 +1303,28 @@ function fitAlt(){
     const fits=()=>chartEl.scrollHeight<=chartEl.clientHeight+1 && body.scrollWidth<=body.clientWidth+1 && body.scrollHeight<=body.clientHeight+1
       && zs.every(z=>{ const b=z.querySelector(".zb"); return b.scrollHeight<=b.clientHeight+1 && b.scrollWidth<=b.clientWidth+1 && z.scrollWidth<=z.clientWidth+1; });
     // 영역 크기는 인원 비례로 시작해, 남는 영역은 줄이고 모자란 쪽에 넘기며 몇 번 다시 잰다
-    let wts=zs.map(z=>Math.max(+z.dataset.n||1,1)), best=0, bw=wts;
+    const mzb=chartEl.querySelector(".oz.memo > .zb"), nm=mzb ? memoData(true).length : 0;
+    const zw=zs.filter(z=>!z.classList.contains("memo"));          // 메모 영역은 제 크기만큼만 차지한다(나머지를 인원 비례로 나눔)
+    const fitBox=()=>{
+    let wts=zw.map(z=>Math.max(+z.dataset.n||1,1)), best=0, bw=wts;
     for(let k=0;k<4;k++){
-      zs.forEach((z,i)=>z.style.flex=wts[i]+" 1 0");
+      zw.forEach((z,i)=>z.style.flex=wts[i]+" 1 0");
       // 두 번째부터는 지금 최고보다 커지는지만 먼저 보고, 커질 때만 그 위에서 찾는다
       let f;
       if(!best) f=search(fits); else if(at(best*1.01,fits)) f=search(fits,best*1.01,best*1.5); else break;
       if(f>best+.01){ best=f; bw=wts.slice(); }
       chartEl.style.fontSize=f+"px";
-      const used=zs.map(z=>{ const b=z.querySelector(".zb"); let m=0; [...b.children].forEach(c=>{ m=Math.max(m, c.offsetTop+c.offsetHeight-b.offsetTop); }); return Math.min(1, Math.max(.3, m/Math.max(b.clientHeight,1))); });
+      const used=zw.map(z=>{ const b=z.querySelector(".zb"); let m=0; [...b.children].forEach(c=>{ m=Math.max(m, c.offsetTop+c.offsetHeight-b.offsetTop); }); return Math.min(1, Math.max(.3, m/Math.max(b.clientHeight,1))); });
       if(Math.min(...used)>.93) break;
       wts=wts.map((x,i)=>x*(.35+.65*used[i]));
     }
-    zs.forEach((z,i)=>z.style.flex=bw[i]+" 1 0"); chartEl.style.fontSize=best+"px";
+    zw.forEach((z,i)=>z.style.flex=bw[i]+" 1 0"); chartEl.style.fontSize=best+"px";
+    return best; };
+    // 메모를 1~4줄로 세워 보고 글씨가 가장 커지는 쪽을 쓴다
+    if(nm>1){ let bk=1, bf=0, last=1;
+      for(let k=1;k<=Math.min(nm,4);k++){ mzb.innerHTML=memoCols(k); last=k; const f=fitBox(); if(f>bf+.01){ bf=f; bk=k; } }
+      if(bk!==last){ mzb.innerHTML=memoCols(bk); fitBox(); }
+    }else fitBox();
   }else{
     const ol=chartEl.querySelector(".ol"), rows=[...ol.querySelectorAll(".or")];
     const fits=()=>ol.scrollWidth<=ol.clientWidth+1 && chartEl.scrollHeight<=chartEl.clientHeight+1 && rows.every(r=>r.scrollWidth<=r.clientWidth+1);
@@ -1362,7 +1382,7 @@ function pubMemos(){
 }
 // skipEmpty: 빈 글 상자는 뺀다(상자형·명단형)
 function memoData(skipEmpty){
-  const a=pubMemos().map(g=>({key:"p:"+g.title, title:g.title, items:g.items}));
+  const a=state.meta.pubMemo==="off" ? [] : pubMemos().map(g=>({key:"p:"+g.title, title:g.title, items:g.items}));   // 공용 번호는 뺄 수 있다
   state.footer.forEach((b,i)=>{ if(skipEmpty && !String(b.title||"").trim() && !String(b.text||"").trim()) return; a.push({foot:i, title:b.title||"", text:b.text||""}); });
   return a;
 }
@@ -1481,6 +1501,13 @@ document.getElementById("btnPhBold").addEventListener("click", ()=>{
   if(state.meta.phBold==="on") delete state.meta.phBold; else state.meta.phBold="on";
   delete chartEl.dataset.fit; render(); if(!isAlt()){ fitContent(); if(selId) selectNode(selId); } save();
 });
+// 공용 번호 넣기/빼기(공용 번호가 있을 때만 단추가 보인다)
+function showPubBtn(){ const b=document.getElementById("btnPub"); if(!b) return;
+  b.style.display=pubMemos().length ? "" : "none"; b.textContent=state.meta.pubMemo==="off" ? "☎ 공용 번호 뺌" : "☎ 공용 번호 넣음"; }
+document.getElementById("btnPub").addEventListener("click", ()=>{
+  if(state.meta.pubMemo==="off") delete state.meta.pubMemo; else state.meta.pubMemo="off";
+  delete chartEl.dataset.fit; render(); if(!isAlt()){ fitContent(); if(selId) selectNode(selId); } save();
+});
 document.getElementById("btnMemo").addEventListener("click", ()=>{
   state.footer.push({title:"",text:""}); renderFootMeta(); placeMemos(); save();
   const b=footEl.querySelector(`[data-foot="${state.footer.length-1}"] [data-footfield="title"]`); if(b) b.focus();
@@ -1491,6 +1518,7 @@ function applyMetaFonts(){
   f.style.setProperty("--title-fs", state.meta.titleFont||1);
   f.style.setProperty("--info-fs",  state.meta.infoFont||1);
   f.style.setProperty("--foot-fs",  state.meta.footFont||1);
+  showPubBtn();
   { const on=state.meta.phBold==="on"; document.body.classList.toggle("phbold",on); document.getElementById("btnPhBold")?.classList.toggle("on",on); }
   // 전화번호 색: 지정 시 전역 override(모든 전화), 미지정이면 행/영역 색(--card-sec)을 따름
   const pc = state.meta.phColor==="ink" ? "#1f2933" : state.meta.phColor; // 구버전 "ink" 호환
