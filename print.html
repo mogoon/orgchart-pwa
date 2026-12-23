@@ -344,7 +344,7 @@
   /* footer note boxes (bottom info band) */
   /* 메모: 용지 위에 따로 뜨는 상자. 기구표 맞춤(축소)에 끼지 않고, 빈자리를 찾아 앉거나 끌어다 놓은 자리에 둔다 */
   #page{position:relative;}
-  .foot{position:absolute; inset:10mm; pointer-events:none; text-align:left; font-size:calc(10.5px*var(--foot-fs,1)); color:var(--foot-color,#3a434e);}
+  .foot{position:absolute; inset:10mm; pointer-events:none; text-align:left; font-size:calc(10.5px*var(--memo-k,1)); color:var(--foot-color,#3a434e);}
   body.altview .foot{display:none;}
   .foot .box{position:absolute; left:0; top:0; pointer-events:auto; box-sizing:border-box; width:max-content; max-width:100%; border:1px solid #cfd6dd; border-radius:4px; padding:5px 8px; line-height:1.3;}
   .foot .box.pub{cursor:grab;}
@@ -534,7 +534,7 @@
 <div class="statusbar no-print">
   <span class="subbar-title">선택</span>
   <span class="selnote" id="selNote">칸을 클릭해서 선택하세요</span>
-  <span id="memoWarn" class="selnote no-print">· 빨간 테두리 메모는 칸과 겹칩니다 — 끌어 옮기거나 단 수를 바꾸세요</span>
+  <span id="memoWarn" class="selnote no-print">· 빨간 테두리 메모는 칸과 겹칩니다 — 끌어 옮기거나 단 수를 바꾸세요(글씨는 자동으로 줄어듭니다)</span>
   <span class="tb-spacer"></span>
   <div class="tb-grp">
     <span class="tb-cap">화면 확대</span>
@@ -1387,16 +1387,40 @@ function renderFootMeta(){
   });
 }
 // 선 그림: 메모를 앉힌다. 끌어다 놓은 것은 그 자리에, 나머지는 칸·머리말·다른 메모와 겹치지 않는 자리를 아래 왼쪽부터 찾는다
+// 글씨 크기도 자동: 모든 메모가 겹치지 않고 앉는 가장 큰 크기를 찾는다(위 한계 = 약 10pt × "메모 글씨" 배율, 아래 한계 약 3.5pt).
+// 찾기는 무거우니 잠깐 모았다가 한 번만 한다 — 그 사이에는 지난 크기로 앉혀 둔다
+let memoFitT=null;
 function placeMemos(){
   if(isAlt() || !footEl) return;
+  placeOnce(false);
+  clearTimeout(memoFitT); memoFitT=setTimeout(fitMemos,80);
+}
+function fitMemos(){
+  if(isAlt() || !footEl || !footEl.querySelector(".box")) return;
+  const hi0=1.3*(state.meta.footFont||1), lo0=.45;
+  const at=(k,only)=>{ footEl.style.setProperty("--memo-k", k.toFixed(3)); return placeOnce(only)===0; };
+  let best=0;
+  // 먼저 모든 메모로, 안 되면(끌어 놓은 메모가 칸에 걸쳐 있으면) 자동으로 앉는 메모만 보고 맞춘다
+  for(const only of [false,true]){
+    if(at(hi0,only)){ best=hi0; break; }
+    if(!at(lo0,only)) continue;
+    let lo=lo0, hi=hi0; for(let i=0;i<6;i++){ const mid=(lo+hi)/2; if(at(mid,only)) lo=mid; else hi=mid; }
+    best=lo; break;
+  }
+  footEl.style.setProperty("--memo-k", (best||Math.min(hi0,.7)).toFixed(3));
+  placeOnce(false);
+  if(fontTarget && fontTarget.type==="foot") updateCtx();
+}
+// 한 번 앉혀 보고 겹친 메모 수를 돌려준다(onlyAuto: 끌어 놓은 메모의 겹침은 세지 않음)
+function placeOnce(onlyAuto){
   const boxes=[...footEl.querySelectorAll(".box")], warn=document.getElementById("memoWarn");
-  if(!boxes.length){ if(warn) warn.style.display="none"; return; }
+  if(!boxes.length){ if(warn) warn.style.display="none"; return 0; }
   const L=footEl.getBoundingClientRect(), W=footEl.offsetWidth, H=footEl.offsetHeight, k=(L.width/W)||1;
   const obs=[...chartEl.querySelectorAll(".card"), ...document.querySelectorAll(".doc-header .title, .doc-header .date, .doc-header .addr, .doc-header .legend")]
     .map(e=>{ const r=e.getBoundingClientRect(); return {x:(r.left-L.left)/k, y:(r.top-L.top)/k, w:r.width/k, h:r.height/k}; }).filter(r=>r.w>1 && r.h>1);
   const hit=(x,y,w,h,list,g)=>list.some(o=>x<o.x+o.w+g && x+w+g>o.x && y<o.y+o.h+g && y+h+g>o.y);
   const placed=b=>{ const p=memoPos(b); return !!(p && typeof p.x==="number" && typeof p.y==="number"); };
-  const done=[]; let bad=0;
+  const done=[]; let bad=0, badAuto=0;
   boxes.filter(placed).concat(boxes.filter(b=>!placed(b))).forEach(b=>{
     const w=b.offsetWidth, h=b.offsetHeight; let x=0, y=Math.max(0,H-h), over=false;
     if(placed(b)){ const p=memoPos(b);
@@ -1408,10 +1432,11 @@ function placeMemos(){
         if(!hit(xx,yy,w,h,obs,5) && !hit(xx,yy,w,h,done,5)){ x=xx; y=yy; found=true; break scan; }
       over=!found;
     }
-    b.style.left=x+"px"; b.style.top=y+"px"; b.classList.toggle("ovl",over); if(over) bad++;
+    b.style.left=x+"px"; b.style.top=y+"px"; b.classList.toggle("ovl",over); if(over){ bad++; if(!placed(b)) badAuto++; }
     done.push({x,y,w,h});
   });
   if(warn){ warn.style.display=bad?"inline":"none"; }
+  return onlyAuto ? badAuto : bad;
 }
 // 끌어 옮기기: 공용 번호 상자는 어디를 잡아도, 글 상자는 손잡이(✥)로
 footEl.addEventListener("pointerdown", e=>{
@@ -1559,6 +1584,8 @@ function updateCtx(){
     const lbl={title:"제목", info:"주소·날짜", foot:"메모"}[fontTarget.type];
     const key={title:"titleFont", info:"infoFont", foot:"footFont"}[fontTarget.type];
     const v=Math.round(((state.meta[key]||1))*100);
+    if(fontTarget.type==="foot" && !isAlt()){ const b=footEl.querySelector(".box");
+      note.innerHTML = `선택: <b>메모</b> · 글씨는 빈자리에 맞춰 자동${b?" (지금 "+(parseFloat(getComputedStyle(b).fontSize)*.75).toFixed(1)+"pt)":""} · 가＋/－는 가장 클 때의 크기(${v}%)`; return; }
     note.innerHTML = isAlt() ? `선택: <b>${lbl}</b> · 글씨 색을 고르세요` : `선택: <b>${lbl}</b> · 글씨 ${v}% · 글씨 가＋/－로 조절`;
     return;
   }

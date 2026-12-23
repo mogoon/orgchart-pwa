@@ -1,5 +1,5 @@
 /* GroovePlay 조직도 PWA service worker */
-const CACHE = "grooveplay-org-v48";
+const CACHE = "grooveplay-org-v49";
 const ASSETS = [
   "./",
   "./index.html",
