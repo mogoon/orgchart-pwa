@@ -132,6 +132,18 @@
   ul.children.s > li:not(:last-child)::after{content:''; position:absolute; left:-26px; top:-13px; bottom:-13px; border-left:1px solid var(--line);}
   ul.children.s > li:first-child:not(:last-child)::after{top:-11px;}
 
+  /* 직속 선 없음(noline): 맨 위 칸 직속 묶음으로 가는 선만 지운다. 가로줄은 맨 위 칸에서 내려오는 지점까지만 남긴다(--nlw/--plw는 fixNoLine이 잰다) */
+  ul.children.h > li.node.nl::after{display:none !important;}
+  ul.children.h > li.node.nl::before{display:block; left:0; right:auto; width:var(--nlw,0px); border-top:1px solid var(--line); border-right:0;}
+  ul.children.h > li.node.nl:only-child::before{display:none;}
+  ul.children.h > li.node.pnl::after{width:var(--plw,0px);}
+  li.node.nl > .card.ghost{border-left-color:transparent !important;}
+  li.node.nl > ul.children::before{display:none;}
+  ul.children.s > li.srow.nlrow::before{display:none;}
+  ul.children.s > li.srow.nlrow > ul.children::before{display:none;}
+  ul.children.s > li.srow.endtrunk::after{display:none;}
+  ul.children.s.notrunk::after{display:none;}
+
   /* horizontal (tree) layout */
   ul.children.h{position:relative; padding-top:18px; display:flex; justify-content:center; align-items:flex-start;}
   ul.children.h::before{content:''; position:absolute; top:0; left:50%; height:18px; border-left:1px solid var(--line);}
@@ -353,6 +365,7 @@
       <button class="tb" id="btnPaper" title="용지 크기 A4 ↔ A3">📄 A4</button>
       <button class="tb" id="btnOrient" title="용지 방향 가로 ↔ 세로">⤢ 가로</button>
       <button class="tb" id="btnStack" title="차장별 묶음을 옆으로 나란히 ↔ 위아래로 쌓기" style="display:none">⇵ 상하 배치</button>
+      <button class="tb" id="btnDirect" title="차장 밑이 아닌 직속 부서(예: 상임위)와 맨 위 칸을 잇는 선을 두거나 없애기" style="display:none">│ 직속 선 있음</button>
     </div>
 
     <span class="tb-spacer"></span>
@@ -1073,20 +1086,32 @@ function childrenHTML(node, depth){
   if(!node.children || node.children.length===0) return "";
   const cls = node.childLayout==="v" ? "v" : node.childLayout==="s" ? "s" : "h";
   const cd = (depth||0)+1;
-  const inner = node.children.map(cid=>{
-    const c = state.nodes[cid];
+  // 직속 선 없음: 선을 지울 칸(nl), 그 앞 칸(pnl), 그런 칸만 있는 단(nlrow), 그 앞 단(endtrunk)
+  const kids = node.children.map(cid=>state.nodes[cid]);
+  const nlRow = c=>!!(c && c.row && c.children.length && c.children.every(id=>state.nodes[id] && state.nodes[id].noline));
+  const inner = kids.map((c,i)=>{
     if(!c) return "";
+    const nx = kids[i+1];
     // 단(행) 묶음: 칸 없이 안의 묶음들만 옆으로 나란히 그린다(깊이는 그대로)
-    if(c.row) return `<li class="node srow">${childrenHTML(c, depth||0)}</li>`;
-    return `<li class="node ${alignCls(c)}">${cardHTML(c,cd)}${childrenHTML(c,cd)}</li>`;
+    if(c.row) return `<li class="node srow ${nlRow(c)?'nlrow':''} ${nx && kids.slice(i+1).every(nlRow) && !nlRow(c)?'endtrunk':''}">${childrenHTML(c, depth||0)}</li>`;
+    return `<li class="node ${alignCls(c)} ${c.noline?'nl':''} ${nx && nx.noline && !c.noline?'pnl':''}">${cardHTML(c,cd)}${childrenHTML(c,cd)}</li>`;
   }).join("");
-  return `<ul class="children ${cls}">${inner}</ul>`;
+  const noTrunk = cls==="s" && kids.length>1 && kids.slice(1).every(nlRow);
+  return `<ul class="children ${cls} ${noTrunk?'notrunk':''}">${inner}</ul>`;
 }
 
 /* 같은 행(깊이)의 칸 높이를 최대값으로 통일 — 텍스트가 길어 박스가 커져도
    옆 열과 행 위치가 어긋나지 않게 */
 // 같은 줄(행)에 이름표(부서·팀명)가 있는 칸과 없는 칸이 섞여 있으면,
 // 없는 칸에도 같은 높이의 빈 이름표 자리를 둬서 이름 위치를 맞춘다
+// 직속 선 없음: 가로줄을 맨 위 칸에서 내려오는 지점(묶음 가운데)까지만 남긴다
+function fixNoLine(){
+  chartEl.querySelectorAll("ul.children.h > li.node.nl").forEach(li=>{
+    const ul=li.parentElement, cx=ul.offsetWidth/2, p=li.previousElementSibling;
+    li.style.setProperty("--nlw", Math.max(0, cx-li.offsetLeft)+"px");
+    if(p){ const pc=p.offsetLeft+p.offsetWidth/2; p.style.setProperty("--plw", Math.min(p.offsetWidth/2, Math.max(0, cx-pc))+"px"); }
+  });
+}
 function alignHeads(){
   const heads=[...chartEl.querySelectorAll(".card > .head")];
   heads.forEach(h=>{ h.classList.remove("keep"); h.style.minHeight=""; });
@@ -1105,6 +1130,7 @@ function alignHeads(){
 }
 function equalizeRows(){
   alignHeads();
+  fixNoLine();
   const cards=[...chartEl.querySelectorAll(".card")];
   cards.forEach(c=>{ c.style.minHeight=""; });
   const byDepth={};
@@ -2437,7 +2463,8 @@ function fromDirectory(saved){
     let base=null;
     const getNone=()=>{
       if(none) return none;
-      if(unders.size){ none=add(newNode({parent:root.id, ghost:true, childLayout:"h"})); root.children.push(none.id); }
+      if(unders.size){ none=add(newNode({parent:root.id, ghost:true, childLayout:"h"})); root.children.push(none.id);
+        if(saved && saved.meta && saved.meta.directLine==="off") none.noline=true; }
       else none=root;
       return none;
     };
@@ -2505,7 +2532,7 @@ function fromDirectory(saved){
   if(!meta.title || meta.title===meta.autoTitle) meta.title=auto;
   meta.autoTitle=auto;
   return { meta, footer:(saved&&Array.isArray(saved.footer))?saved.footer:[], rootId:root.id, nodes, total,
-           stack, canStack: blocks>=2 && unders.size>=1 };
+           stack, canStack: blocks>=2 && unders.size>=1, canNoLine: !!(none && none!==root), noLine: !!(none && none.noline) };
 }
 
 (async function init(){
@@ -2519,7 +2546,13 @@ function fromDirectory(saved){
       sb.style.display=""; sb.textContent = on ? "⇵ 상하 배치" : "⇄ 좌우 배치";
       sb.addEventListener("click", async ()=>{ state.meta.stack = on ? "off" : "on"; await save(); location.reload(); });
     }
-    delete gen.total; delete gen.stack; delete gen.canStack;
+    const db=document.getElementById("btnDirect");
+    if(gen.canNoLine){
+      const off=gen.noLine;
+      db.style.display=""; db.textContent = off ? "┄ 직속 선 없음" : "│ 직속 선 있음";
+      db.addEventListener("click", async ()=>{ state.meta.directLine = off ? "on" : "off"; await save(); location.reload(); });
+    }
+    delete gen.total; delete gen.stack; delete gen.canStack; delete gen.canNoLine; delete gen.noLine;
   }
   state = gen || saved || dummyState(true);   // 연락처 데이터가 없으면: 저장된 작업 / 예시
   if(!state.meta) state.meta={title:"조직도",orient:"landscape",paper:"A4"};
