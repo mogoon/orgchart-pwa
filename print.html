@@ -108,7 +108,7 @@
   .tb.on{background:var(--accent); color:#fff; border-color:var(--accent);}
   /* 상자형·명단형에서 듣지 않는 것(칸 고치기·배치·칸 색·글씨 단추·선택 표시)은 통째로 숨긴다 */
   body.altview #btnStack, body.altview #btnDirect, body.altview .subbar, body.altview .tips,
-  body.altview .statusbar .subbar-title, body.altview .statusbar .selnote, body.altview .tb-grp.tree-only{display:none !important;}
+  body.altview .statusbar .subbar-title, body.altview .statusbar .selnote{display:none !important;}
   .altnote{display:none; padding:7px 16px; font-size:12.5px; color:var(--muted); background:#fff; border-bottom:1px solid var(--line-soft,#e3e7ec);}
   body.altview .altnote{display:block;}
   #chart.alt{display:block; padding-top:0; flex:1; min-height:0; overflow:hidden; font-size:8px; line-height:1.1; color:#111; text-align:left;}
@@ -341,44 +341,6 @@
   .tips{font-size:11.5px; color:var(--muted); padding:6px 14px; background:#f7f9fb; border-bottom:1px solid var(--border);}
   .tips kbd{background:#fff;border:1px solid var(--border);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:10.5px;}
 
-  /* ---------- Data editor modal ---------- */
-  .de-overlay{position:fixed; inset:0; background:rgba(20,28,40,.5); z-index:200;
-    display:none; align-items:flex-start; justify-content:center; padding:30px 16px; overflow:auto;}
-  .de-overlay.open{display:flex;}
-  .de-modal{background:#fff; width:min(1000px,96vw); border-radius:12px; box-shadow:0 24px 64px rgba(0,0,0,.3);
-    display:flex; flex-direction:column; max-height:calc(100vh - 60px);}
-  .de-head{display:flex; align-items:center; gap:10px; padding:14px 18px; border-bottom:1px solid var(--border);}
-  .de-head h2{margin:0; font-size:16px; font-weight:800;}
-  .de-head .sub{font-size:12px; color:var(--muted);}
-  .de-head .x{margin-left:auto; border:none; background:#f1f3f6; width:30px; height:30px; border-radius:8px; cursor:pointer; font-size:16px;}
-  .de-tools{display:flex; gap:8px; flex-wrap:wrap; padding:10px 18px; border-bottom:1px solid var(--border); background:#f8fafc;}
-  .de-body{padding:12px 18px; overflow:auto;}
-  .de-foot{display:flex; gap:8px; align-items:center; padding:12px 18px; border-top:1px solid var(--border); background:#f8fafc;}
-  .de-foot .spacer{flex:1;}
-
-  .de-row{display:flex; align-items:center; gap:5px; padding:3px 0;}
-  .de-row .rail{flex:0 0 auto; align-self:stretch;}
-  .de-badge{flex:0 0 auto; font-size:10px; font-weight:700; padding:2px 6px; border-radius:5px; white-space:nowrap; min-width:54px; text-align:center;}
-  .de-badge.L0{background:var(--tint-green); color:#2c6a45;}
-  .de-badge.L1{background:#e4ecfb; color:#33559c;}
-  .de-badge.L2{background:#e9e6fb; color:#5b46b0;}
-  .de-badge.L3{background:#f3f5f7; color:#5a6571;}
-  .de-badge.L4{background:#fbeede; color:#8a6a2a;}
-  .de-row input{font:inherit; font-size:12.5px; border:1px solid var(--border); border-radius:6px; padding:4px 7px; min-width:0;}
-  .de-row input.f-dept{flex:1.4 1 90px;}
-  .de-row input.f-nm{flex:1 1 70px;}
-  .de-row input.f-ti{flex:.9 1 60px;}
-  .de-row input.f-ph{flex:1.3 1 90px;}
-  .de-row input.f-sm{flex:0 0 46px; text-align:center;}
-  .de-row input:focus{outline:2px solid var(--accent); outline-offset:-1px; border-color:var(--accent);}
-  .de-row .rb{flex:0 0 auto; border:1px solid var(--border); background:#fff; border-radius:6px; width:26px; height:26px; cursor:pointer; font-size:12px; line-height:1; color:#444;}
-  .de-row .rb:hover{background:#eef1f5;}
-  .de-row .rb.add{color:var(--accent); font-weight:700;}
-  .de-row .rb.del:hover{background:#fdecea; color:#c0392b; border-color:#e3b4ae;}
-  .de-row .rb:disabled{opacity:.3; cursor:not-allowed;}
-  .de-empty{color:var(--muted); font-size:13px; padding:20px; text-align:center;}
-  .de-hint{font-size:11.5px; color:var(--muted); padding:0 18px 12px;}
-
   /* ---------- Print ---------- */
   /* ensure tint backgrounds render when printing / saving to PDF */
   .card, .card .head, .foot .box, #page, .doc-header{
@@ -406,12 +368,6 @@
   <div class="toolbar">
     <a class="tb" href="./" title="연락처(조직도) 화면으로 돌아가기" style="text-decoration:none">← 연락처</a>
     <span class="brand">기구표 인쇄 <small id="srcNote"></small></span>
-
-    <div class="tb-grp tree-only">
-      <span class="tb-cap">파일·데이터</span>
-      <button class="tb blue" id="btnDataEditor" title="여러 칸을 한 번에 입력하는 데이터 입력기 열기">📝 데이터 입력</button>
-      <button class="tb" id="btnNew" title="빈 조직도로 새로 시작">새 조직도</button>
-    </div>
 
     <div class="tb-grp">
       <span class="tb-cap">용지</span>
@@ -546,35 +502,6 @@
     <span class="tb-cap">화면 확대</span>
     <button class="tb" id="btnFit" title="화면을 페이지에 맞추기">맞춤</button>
     <div class="zoom"><input type="range" id="zoom" min="20" max="300" value="60"><span id="zoomVal">100%</span></div>
-  </div>
-</div>
-
-<!-- ============ Data entry editor (modal) ============ -->
-<div class="de-overlay no-print" id="deOverlay">
-  <div class="de-modal">
-    <div class="de-head">
-      <h2>📝 데이터 입력기</h2>
-      <span class="sub">기관장(1단계)부터 팀원(최대 5단계)까지 · 들여쓰기로 소속 표현</span>
-      <button class="x" id="deClose" title="닫기">✕</button>
-    </div>
-    <div class="de-tools">
-      <button class="tb" id="deSample">예시 채우기</button>
-      <button class="tb" id="deClear">전체 비우기</button>
-      <button class="tb" id="deFromChart">현재 차트 불러오기</button>
-      <span class="tb-sep"></span>
-      <button class="tb" id="deXlsxTpl" title="조직도에 맞춘 엑셀 입력 양식(.xlsx)을 내려받아 작성하세요">📥 엑셀 양식 받기</button>
-      <button class="tb" id="deXlsxOpen" title="양식대로 작성한 엑셀(.xlsx) 또는 CSV 파일 불러오기">📂 엑셀 불러오기</button>
-      <input type="file" id="deXlsxFile" accept=".xlsx,.csv" style="display:none">
-      <span class="tb-sep"></span>
-    </div>
-    <div class="de-hint">각 줄: <b>＋</b>는 같은 단계 추가, <b>↳</b>는 한 단계 아래 추가(최대 5단계) · <kbd>Tab</kbd>은 칸 이동만 · 상위 3단계는 부서/직책·인원·층, 4단계부터는 직급·이름·전화만 표시 · 엑셀이 편하면 <b>엑셀 양식 받기</b> → 작성 → <b>엑셀 불러오기</b></div>
-    <div class="de-body" id="deBody"></div>
-    <div class="de-foot">
-      <span class="sub" id="deCount" style="font-size:12px;color:var(--muted)"></span>
-      <span class="spacer"></span>
-      <button class="tb" id="deCancel">취소</button>
-      <button class="tb primary" id="deApply">차트에 적용</button>
-    </div>
   </div>
 </div>
 
@@ -1000,21 +927,6 @@ function newNode(p){
 }
 
 /* ---- starter / sample data ---- */
-function blankState(){
-  const root = newNode({dept:"조직명", nm:"대표", ti:"", tint:"g", childLayout:"h"});
-  const c1 = newNode({parent:root.id, dept:"부서 1", tint:"n", childLayout:"v"});
-  const c2 = newNode({parent:root.id, dept:"부서 2", tint:"n", childLayout:"v"});
-  root.children=[c1.id,c2.id];
-  const s = {
-    meta:{title:"조직도", date:"", addr:"", orient:"landscape", font:1.4},
-    footer:[{title:"안내", text:""}],
-    rootId:root.id,
-    nodes:{[root.id]:root,[c1.id]:c1,[c2.id]:c2}
-  };
-  return s;
-}
-
-/* ---- random dummy data generator (no real names/phones) ---- */
 const _SUR = "김이박최정강조윤장임한오서신권황안송전홍고문양손배백허유남심노하곽성차주우구민류".split("");
 const _SYL = "민서지현우준영은수진호연미경성재동윤하율아인태정혜다예도시채가나누라별솔한결빛".split("");
 const _GRADE = ["행정5","행정6","행정7","행정8","운전6","운전7","시설7","공무","기간제","시선제","임기제6","별정6","별정7","전산6"];
@@ -1676,12 +1588,11 @@ function setTextColor(color){
   save();
 }
 
-/* keyboard shortcuts — INPUT/TEXTAREA·데이터 입력기 안에서는 무시.
+/* keyboard shortcuts — INPUT/TEXTAREA 안에서는 무시.
    Delete/Backspace 칸 삭제 단축키는 제거(삭제는 🗑 버튼과 × 아이콘으로만). */
 document.addEventListener("keydown", e=>{
   const t=e.target;
   if(t && (t.tagName==="INPUT" || t.tagName==="TEXTAREA")) return;
-  if(document.getElementById("deOverlay").classList.contains("open")) return;
   if(e.key==="Tab" && selId){ e.preventDefault(); op("addChild"); }
 });
 
@@ -1696,7 +1607,6 @@ document.addEventListener("keydown", e=>{
   const stop=()=>{ ready=false; pan=null; document.body.classList.remove("pan-ready","panning"); };
   document.addEventListener("keydown", e=>{
     if(e.code!=="Space" || typing()) return;
-    if(document.getElementById("deOverlay").classList.contains("open")) return;
     e.preventDefault();              // 스페이스로 페이지가 내려가는 것 방지
     // 방금 누른 버튼·슬라이더에 남은 포커스를 풀어 스페이스가 그쪽으로 가지 않게
     const a=document.activeElement; if(a && a!==document.body && a.blur) a.blur();
@@ -1813,38 +1723,6 @@ async function load(){
   return null;
 }
 
-/* ---- PC 공유와 맞춤: 받는 PC는 보기·인쇄만. 기구표 설정(meta·footer)의 백업·복원·공유는 연락처 화면(index.html)이 맡는다 ---- */
-function isSharedPc(){ try{ const v=JSON.parse(localStorage.getItem("grooveplay_shared_v1")||"null"); return !!(v && typeof v==="object"); }catch(_){ return false; } }
-const SHARED_MSG="공유받은 조직도는 이 PC에서 저장하거나 바꿀 수 없어요. 인쇄·PDF만 됩니다.";
-function sharedBlock(){ if(!isSharedPc()) return false; alert(SHARED_MSG); return true; }
-if(isSharedPc()){
-  const g=document.getElementById("btnDataEditor").closest(".tb-grp"); if(g) g.style.display="none";
-}
-
-function isValidState(s){
-  return !!(s && typeof s==="object" && s.nodes && typeof s.nodes==="object"
-    && s.rootId && s.nodes[s.rootId]);
-}
-// remap all node ids to fresh internal uids on import — untrusted ids can't reach
-// HTML attributes or querySelector strings, and stay valid CSS selectors
-function remapIds(s){
-  const map={}; Object.keys(s.nodes).forEach(id=>{ map[id]=uid(); });
-  const out={};
-  Object.keys(s.nodes).forEach(id=>{
-    const n=s.nodes[id]; if(!n || typeof n!=="object") return;
-    n.id=map[id];
-    n.parent=(n.parent!=null && map[n.parent]) ? map[n.parent] : null;
-    n.children=Array.isArray(n.children) ? n.children.map(c=>map[c]).filter(Boolean) : [];
-    out[n.id]=n;
-  });
-  s.nodes=out; s.rootId=map[s.rootId]||s.rootId;
-  return s;
-}
-document.getElementById("btnNew").addEventListener("click",()=>{
-  if(sharedBlock()) return;
-  if(confirm("새 조직도로 시작할까요? 현재 내용은 사라집니다.")){ state=blankState(); selId=null; render(); save(); }
-});
-
 /* ---- photo: pick → downscale → store as data URL on the selected node ---- */
 let pendingPhotoId=null;
 document.getElementById("photoIn").addEventListener("change", e=>{
@@ -1945,7 +1823,6 @@ function measure(){ layoutPage(); fitToViewport(); }
 document.getElementById("zoom").addEventListener("input",e=>{ applyDisplay(+e.target.value/100); });
 // 마우스 휠로 확대·축소 — 커서가 가리키는 곳을 중심으로. (화면 이동은 스페이스+드래그나 스크롤바)
 document.getElementById("scroller").addEventListener("wheel", e=>{
-  if(document.getElementById("deOverlay").classList.contains("open")) return;
   if(!e.deltaY) return;
   e.preventDefault();
   const sc=document.getElementById("scroller");
@@ -2070,423 +1947,6 @@ document.getElementById("btnPdf").addEventListener("click", async ()=>{
     pdf.save((state.meta.title||"조직도").replace(/\s+/g,"_")+".pdf");
   }catch(err){ scalerEl.style.transform=prevScaler; alert("PDF 생성 중 오류: "+(err&&err.message||err)); }
   finally{ btn.disabled=false; btn.textContent=old; applyDisplay(dispZoom); }
-});
-
-/* ------------------------------------------------------------------ */
-/* Data entry editor (modal)                                           */
-/* ------------------------------------------------------------------ */
-const deOverlay=document.getElementById("deOverlay");
-const deBody=document.getElementById("deBody");
-let deTree=null;
-const DE_LEVELS=["기관장","부서·실","팀","팀원","세부"];
-const DE_MAX_DEPTH=4; // 0..4 = 5단계
-
-function deDepth(id){ let d=0,n=deTree.nodes[id]; while(n&&n.parent){n=deTree.nodes[n.parent]; if(!(n&&n.row)) d++;} return d; }
-function deDefaults(depth){ return { childLayout: depth<=1?"h":"v",
-  tint: depth===0?"g":depth===1?"g":depth===2?"b":"n" }; }
-function deNewNode(parentId, depth){ return Object.assign(newNode({parent:parentId}), deDefaults(depth)); }
-function deCloneFromState(){ deTree={ rootId:state.rootId, nodes:JSON.parse(JSON.stringify(state.nodes)) }; }
-function deBlank(){ const r=newNode({dept:"기관/조직명", nm:"기관장", tint:"g", childLayout:"h"});
-  deTree={rootId:r.id, nodes:{[r.id]:r}}; }
-function deOpen(){ if(sharedBlock()) return; deCloneFromState(); renderDE(); deOverlay.classList.add("open"); }
-function deCloseFn(){ deOverlay.classList.remove("open"); }
-
-function deFlat(id, depth, out){
-  const row=deTree.nodes[id].row;                 // 단 묶음(row)은 줄로 보이지 않고 깊이도 차지하지 않는다
-  if(!row) out.push({id,depth});
-  (deTree.nodes[id].children||[]).forEach(c=>deFlat(c,row?depth:depth+1,out)); return out; }
-function deCountDesc(id){ let k=0; (deTree.nodes[id].children||[]).forEach(c=>k+=1+deCountDesc(c)); return k; }
-function deDelete(id){ (deTree.nodes[id].children||[]).slice().forEach(deDelete);
-  const n=deTree.nodes[id]; if(n.parent){ const p=deTree.nodes[n.parent]; p.children=p.children.filter(x=>x!==id);} delete deTree.nodes[id]; }
-function deAddChild(id){ const depth=deDepth(id); if(depth>=DE_MAX_DEPTH) return;
-  const c=deNewNode(id, depth+1); deTree.nodes[c.id]=c; deTree.nodes[id].children.push(c.id);
-  renderDE(); deFocus(c.id, depth+1<=2?'dept':'nm'); }
-function deAddSibling(id){ const n=deTree.nodes[id];
-  if(!n.parent){ deAddChild(id); return; }
-  const p=deTree.nodes[n.parent], depth=deDepth(id);
-  const c=deNewNode(p.id, depth); deTree.nodes[c.id]=c;
-  p.children.splice(p.children.indexOf(id)+1,0,c.id);
-  renderDE(); deFocus(c.id, depth<=2?'dept':'nm'); }
-function deFocus(id, field){ requestAnimationFrame(()=>{
-  const el=deBody.querySelector('input[data-id="'+id+'"][data-field="'+field+'"]')||deBody.querySelector('input[data-id="'+id+'"]');
-  if(el){ el.focus(); el.select&&el.select(); } }); }
-
-function renderDE(){
-  const rows=deFlat(deTree.rootId,0,[]);
-  const inp=(id,cls,field,ph,val)=>`<input class="${cls}" data-id="${esc(id)}" data-field="${field}" placeholder="${ph}" value="${esc(val)}">`;
-  deBody.innerHTML = rows.map(({id,depth})=>{
-    const n=deTree.nodes[id], unit=depth<=2;
-    return `<div class="de-row" data-id="${esc(id)}" style="margin-left:${depth*22}px">
-      <span class="de-badge L${depth}">${DE_LEVELS[depth]||(depth+1+'단계')}</span>
-      ${unit?inp(id,'f-dept','dept', depth===0?'조직명':(depth===2?'팀/직책명':'부서·실명'), n.dept):''}
-      ${inp(id,'f-nm','nm','이름',n.nm)}
-      ${inp(id,'f-ti','ti','직급',n.ti)}
-      ${inp(id,'f-ph','ph','내선·전화',n.ph)}
-      ${unit?inp(id,'f-sm','cnt','인원',n.cnt):''}
-      ${unit?inp(id,'f-sm','flr','층',n.flr):''}
-      <button class="rb add" data-act="sib" data-id="${id}" title="형제 추가(같은 단계)">＋</button>
-      <button class="rb add" data-act="chi" data-id="${id}" title="하위 추가(한 단계 아래)" ${depth>=DE_MAX_DEPTH?'disabled':''}>↳</button>
-      <button class="rb" data-act="up" data-id="${id}" title="위로">↑</button>
-      <button class="rb" data-act="dn" data-id="${id}" title="아래로">↓</button>
-      <button class="rb del" data-act="del" data-id="${id}" title="삭제" ${depth===0?'disabled':''}>✕</button>
-    </div>`;
-  }).join("");
-  const maxd=rows.reduce((m,r)=>Math.max(m,r.depth),0);
-  document.getElementById("deCount").textContent=`총 ${rows.length}개 칸 · 최대 ${maxd+1}단계`;
-}
-
-deBody.addEventListener("input", e=>{
-  const el=e.target.closest("input[data-field]"); if(!el) return;
-  const n=deTree.nodes[el.dataset.id]; if(n) n[el.dataset.field]=el.value;
-});
-deBody.addEventListener("click", e=>{
-  const b=e.target.closest("button[data-act]"); if(!b) return;
-  const id=b.dataset.id, n=deTree.nodes[id], act=b.dataset.act;
-  if(act==="sib") deAddSibling(id);
-  else if(act==="chi") deAddChild(id);
-  else if(act==="del"){ if(!n.parent) return;
-    if(deCountDesc(id)>0 && !confirm('하위 칸도 함께 삭제됩니다. 진행할까요?')) return;
-    deDelete(id); renderDE(); }
-  else if(act==="up"||act==="dn"){ if(!n.parent) return;
-    const p=deTree.nodes[n.parent], i=p.children.indexOf(id), j=act==="up"?i-1:i+1;
-    if(j<0||j>=p.children.length) return;
-    [p.children[i],p.children[j]]=[p.children[j],p.children[i]]; renderDE(); }
-});
-// 데이터 입력기에서 키보드는 글자 입력·칸 이동만 — 조직 구성(형제/하위 추가)은 ＋·↳ 버튼으로만.
-// (Enter/Tab 구조 단축키는 실수로 칸이 생기는 문제로 제거)
-
-document.getElementById("btnDataEditor").addEventListener("click", deOpen);
-document.getElementById("deClose").addEventListener("click", deCloseFn);
-document.getElementById("deCancel").addEventListener("click", deCloseFn);
-deOverlay.addEventListener("click", e=>{ if(e.target===deOverlay) deCloseFn(); });
-document.getElementById("deClear").addEventListener("click", ()=>{ if(confirm('입력 내용을 모두 비울까요?')){ deBlank(); renderDE(); } });
-document.getElementById("deSample").addEventListener("click", ()=>{ if(confirm('예시 데이터로 채울까요? 현재 입력은 사라집니다.')){ const s=dummyState(false); deTree={rootId:s.rootId,nodes:s.nodes}; renderDE(); } });
-document.getElementById("deFromChart").addEventListener("click", ()=>{ deCloneFromState(); renderDE(); });
-function deFullState(){ return Object.assign({}, state, {rootId:deTree.rootId, nodes:deTree.nodes}); }
-document.getElementById("deApply").addEventListener("click", ()=>{
-  state.nodes=JSON.parse(JSON.stringify(deTree.nodes)); state.rootId=deTree.rootId;
-  selId=null; render(); selectNode(state.rootId);
-  requestAnimationFrame(()=>{ if(typeof layoutPage==="function") layoutPage(); if(typeof fitContent==="function") fitContent(); });
-  save(); deCloseFn();
-});
-/* ================= Excel(.xlsx) 양식 내려받기 · 불러오기 ================= */
-/* 외부 라이브러리 없이 동작(오프라인 PWA 유지):
-   - 양식 생성: 최소 xlsx(zip STORE + CRC32 + inline string)
-   - 불러오기: 브라우저 내장 DecompressionStream으로 xlsx 해석, CSV 폴백(EUC-KR 자동 감지) */
-
-function xmlEsc(s){ return String(s==null?"":s)
-  .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")
-  .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,""); }
-function xmlUnesc(s){ return String(s).replace(/&(#x?[0-9a-fA-F]+|amp|lt|gt|quot|apos);/g,(m,e)=>{
-  if(e[0]==="#"){ const cp=(e[1]==="x"||e[1]==="X")?parseInt(e.slice(2),16):parseInt(e.slice(1),10);
-    return (Number.isFinite(cp)&&cp>=0&&cp<=0x10FFFF)?String.fromCodePoint(cp):m; }
-  return {amp:"&",lt:"<",gt:">",quot:'"',apos:"'"}[e]||m; }); }
-
-/* ---- 최소 zip(무압축 STORE) 생성 ---- */
-const _CRC_T=(()=>{ const t=new Uint32Array(256);
-  for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1); t[n]=c>>>0; }
-  return t; })();
-function crc32(u8){ let c=0xFFFFFFFF;
-  for(let i=0;i<u8.length;i++) c=_CRC_T[(c^u8[i])&0xFF]^(c>>>8);
-  return (c^0xFFFFFFFF)>>>0; }
-function zipStore(files){ // files: [{name, text}]
-  const enc=new TextEncoder(), parts=[], cd=[]; let off=0;
-  const dosTime=(9<<11)|(0<<5)|0, dosDate=((2026-1980)<<9)|(1<<5)|1;
-  for(const f of files){
-    const nm=enc.encode(f.name), data=enc.encode(f.text), crc=crc32(data), sz=data.length;
-    const lh=new DataView(new ArrayBuffer(30));
-    lh.setUint32(0,0x04034b50,true); lh.setUint16(4,20,true); lh.setUint16(6,0x0800,true);
-    lh.setUint16(8,0,true); lh.setUint16(10,dosTime,true); lh.setUint16(12,dosDate,true);
-    lh.setUint32(14,crc,true); lh.setUint32(18,sz,true); lh.setUint32(22,sz,true);
-    lh.setUint16(26,nm.length,true); lh.setUint16(28,0,true);
-    parts.push(new Uint8Array(lh.buffer),nm,data);
-    cd.push({nm,crc,sz,off}); off+=30+nm.length+sz;
-  }
-  const cdStart=off; let cdSize=0;
-  for(const e of cd){
-    const ch=new DataView(new ArrayBuffer(46));
-    ch.setUint32(0,0x02014b50,true); ch.setUint16(4,20,true); ch.setUint16(6,20,true);
-    ch.setUint16(8,0x0800,true); ch.setUint16(10,0,true);
-    ch.setUint16(12,dosTime,true); ch.setUint16(14,dosDate,true);
-    ch.setUint32(16,e.crc,true); ch.setUint32(20,e.sz,true); ch.setUint32(24,e.sz,true);
-    ch.setUint16(28,e.nm.length,true); ch.setUint32(42,e.off,true);
-    parts.push(new Uint8Array(ch.buffer),e.nm); cdSize+=46+e.nm.length;
-  }
-  const eo=new DataView(new ArrayBuffer(22));
-  eo.setUint32(0,0x06054b50,true); eo.setUint16(8,cd.length,true); eo.setUint16(10,cd.length,true);
-  eo.setUint32(12,cdSize,true); eo.setUint32(16,cdStart,true);
-  parts.push(new Uint8Array(eo.buffer));
-  return new Blob(parts,{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
-}
-
-/* ---- 최소 xlsx 생성(inline string) ---- */
-function _colLetter(i){ let s=""; i++; while(i){ s=String.fromCharCode(64+((i-1)%26+1))+s; i=Math.floor((i-1)/26); } return s; }
-function _sheetXml(rows, widths){
-  const cols=widths?`<cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols>`:"";
-  const body=rows.map((r,ri)=>`<row r="${ri+1}">`+r.map((v,ci)=>{
-    if(v==null||v==="") return "";
-    const ref=_colLetter(ci)+(ri+1);
-    if(typeof v==="number") return `<c r="${ref}"><v>${v}</v></c>`;
-    return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`;
-  }).join("")+`</row>`).join("");
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${cols}<sheetData>${body}</sheetData></worksheet>`;
-}
-function buildXlsx(sheets){ // sheets: [{name, rows, widths}]
-  const sheetTags=sheets.map((s,i)=>`<sheet name="${xmlEsc(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join("");
-  const relTags=sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join("");
-  const ctOverrides=sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("");
-  const files=[
-    {name:"[Content_Types].xml", text:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${ctOverrides}</Types>`},
-    {name:"_rels/.rels", text:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
-    {name:"xl/workbook.xml", text:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheetTags}</sheets></workbook>`},
-    {name:"xl/_rels/workbook.xml.rels", text:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${relTags}</Relationships>`},
-  ];
-  sheets.forEach((s,i)=>files.push({name:`xl/worksheets/sheet${i+1}.xml`, text:_sheetXml(s.rows, s.widths)}));
-  return zipStore(files);
-}
-
-/* ---- 조직도 맞춤 양식 데이터 ---- */
-function deXlsxTemplateBlob(){
-  const H=["단계 (1~5)","부서·팀명 (1~3단계)","이름","직급 (4~5단계)","전화·내선","인원 (1~3단계)","층 (1~3단계)"];
-  const rows=[H,
-    [1,"사무처장","홍길동","","010-0000-0000 (8300)",20,""],
-    [2,"총무담당관","김민서","","8310",8,"1층"],
-    [3,"총무팀장","이준호","","8312",4,"1층"],
-    [4,"","박지현","행정6","8313","",""],
-    [4,"","최은수","행정7","8314","",""],
-    [5,"","정다예","기간제","8315","",""],
-    [3,"인사교육팀장","한서윤","","8320",3,"1층"],
-    [4,"","오태호","행정7","8321","",""],
-    [2,"의사담당관","윤성재","","8330",9,"2층"],
-    [3,"의사팀장","임채원","","8332",5,"2층"],
-    [4,"","송민아","행정8","8333","",""],
-  ];
-  const guide=[["기구표 엑셀 입력 양식 — 작성 방법"],[""],
-    ["1. ‘입력’ 시트에 조직도에 나올 순서대로, 위에서 아래로 한 줄에 한 칸(사람/부서)씩 적습니다."],
-    ["2. ‘단계’ 열이 소속(들여쓰기)을 정합니다 — 1: 기관장, 2: 부서·실, 3: 팀, 4: 팀원, 5: 세부."],
-    ["3. 1단계는 맨 위에 딱 한 줄만 씁니다(조직의 최상위)."],
-    ["4. 단계는 한 번에 한 단계씩만 내려갈 수 있어요. (예: 2단계 다음에 바로 4단계 불가)"],
-    ["5. 부서·팀명, 인원, 층은 1~3단계에만 적고, 4~5단계는 이름·직급·전화만 적습니다."],
-    ["6. 예시 행은 지우고 실제 조직으로 바꿔 쓰세요. 머리글(1행)은 그대로 두어도 됩니다."],
-    ["7. 저장 후 앱의 📝 데이터 입력기에서 ‘📂 엑셀 불러오기’로 이 파일을 선택하면 끝!"],
-    [""],["CSV(UTF-8/EUC-KR)로 저장한 파일도 같은 순서의 열이면 불러올 수 있습니다."]];
-  return buildXlsx([
-    {name:"입력", rows, widths:[10,22,12,14,22,12,10]},
-    {name:"작성방법", rows:guide, widths:[110]},
-  ]);
-}
-
-/* ---- xlsx 읽기(zip 해석 + 시트 XML 파싱) ---- */
-const XLSX_MAX_FILE=10*1024*1024, XLSX_MAX_PART=30*1024*1024, XLSX_MAX_ROWS=4000, XLSX_MAX_COLS=40, DE_MAX_CELLS=1500;
-function _rdU16(u8,o){ return u8[o]|(u8[o+1]<<8); }
-function _rdU32(u8,o){ return (u8[o]|(u8[o+1]<<8)|(u8[o+2]<<16)|(u8[o+3]<<24))>>>0; }
-async function _inflateRaw(bytes){
-  if(typeof DecompressionStream==="undefined")
-    throw new Error("이 브라우저는 xlsx 해석을 지원하지 않아요. 엑셀에서 CSV로 저장해 불러와 주세요.");
-  // 압축폭탄 방어: 전체를 버퍼링하기 전에 청크 단위로 상한 검사
-  const reader=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
-  const chunks=[]; let total=0;
-  for(;;){
-    const {done,value}=await reader.read();
-    if(done) break;
-    total+=value.length;
-    if(total>XLSX_MAX_PART){ reader.cancel(); throw new Error("파일 내부 데이터가 비정상적으로 커요."); }
-    chunks.push(value);
-  }
-  const out=new Uint8Array(total); let o=0;
-  for(const c of chunks){ out.set(c,o); o+=c.length; }
-  return out;
-}
-async function zipEntries(u8){
-  let eocd=-1;
-  for(let i=u8.length-22;i>=Math.max(0,u8.length-22-65557);i--){
-    if(u8[i]===0x50&&u8[i+1]===0x4B&&u8[i+2]===0x05&&u8[i+3]===0x06){ eocd=i; break; } }
-  if(eocd<0) throw new Error("올바른 xlsx(zip) 파일이 아니에요.");
-  const count=_rdU16(u8,eocd+10), cdOff=_rdU32(u8,eocd+16);
-  const dec=new TextDecoder(); const out=Object.create(null); let p=cdOff;
-  for(let n=0;n<count&&n<200;n++){
-    if(_rdU32(u8,p)!==0x02014B50) break;
-    const method=_rdU16(u8,p+10), csz=_rdU32(u8,p+20), usz=_rdU32(u8,p+24);
-    const nlen=_rdU16(u8,p+28), elen=_rdU16(u8,p+30), clen=_rdU16(u8,p+32), lho=_rdU32(u8,p+42);
-    const name=dec.decode(u8.subarray(p+46,p+46+nlen));
-    p+=46+nlen+elen+clen;
-    if(usz>XLSX_MAX_PART||csz>XLSX_MAX_PART) continue;
-    out[name]={method,csz,usz,lho};
-  }
-  return out;
-}
-async function zipRead(u8, entry){
-  const {lho,method,csz}=entry;
-  if(_rdU32(u8,lho)!==0x04034B50) throw new Error("xlsx 내부 구조가 손상됐어요.");
-  const nlen=_rdU16(u8,lho+26), elen=_rdU16(u8,lho+28);
-  const data=u8.subarray(lho+30+nlen+elen, lho+30+nlen+elen+csz);
-  if(method===0) return data;
-  if(method===8) return _inflateRaw(data);
-  throw new Error("지원하지 않는 압축 방식이에요.");
-}
-/* XML 스캔은 정규식 대신 indexOf 기반(선형) — 악성 XML로 인한 O(n²) 행업 방지 */
-function _tagEndsHere(s,i,len){ const c=s[i+len]; return c===">"||c===" "||c==="/"||c==="\t"||c==="\n"||c==="\r"; }
-function _texts(s){ // <t>…</t> 텍스트 전부 이어붙이기
-  let out="", p=0;
-  for(;;){
-    const ts=s.indexOf("<t",p); if(ts<0) break;
-    if(!_tagEndsHere(s,ts,2)){ p=ts+2; continue; }
-    const te=s.indexOf(">",ts); if(te<0) break;
-    if(s[te-1]==="/"){ p=te+1; continue; }
-    const ce=s.indexOf("</t>",te); if(ce<0) break;
-    out+=xmlUnesc(s.slice(te+1,ce)); p=ce+4;
-  }
-  return out;
-}
-function _sharedStrings(xml){
-  const out=[]; let p=0;
-  while(out.length<100000){
-    const ss=xml.indexOf("<si",p); if(ss<0) break;
-    if(!_tagEndsHere(xml,ss,3)){ p=ss+3; continue; }
-    const se=xml.indexOf("</si>",ss); if(se<0) break;
-    // si 하나당 32KB 상한(셀 텍스트는 이후 120자로 잘림)
-    out.push(_texts(xml.slice(ss, Math.min(se, ss+32768))));
-    p=se+5;
-  }
-  return out;
-}
-function _cellVal(attrs, inner, sst){
-  const tA=/\bt="([^"]*)"/.exec(attrs); const type=tA?tA[1]:"";
-  if(type==="inlineStr") return _texts(inner);
-  const vs=inner.indexOf("<v"); if(vs<0) return "";
-  const ve=inner.indexOf(">",vs); if(ve<0||inner[ve-1]==="/") return "";
-  const vc=inner.indexOf("</v>",ve); if(vc<0) return "";
-  let val=xmlUnesc(inner.slice(ve+1,vc));
-  if(type==="s"){ const idx=parseInt(val,10); return (sst&&idx>=0&&idx<sst.length)?sst[idx]:""; }
-  if(type==="b") return val==="1"?"TRUE":"FALSE";
-  if(!type||type==="n"){ const f=parseFloat(val); if(Number.isFinite(f)) val=String(f); }
-  return val;
-}
-function _sheetToRows(xml, sst){
-  if(xml.length>8*1024*1024) throw new Error("시트 데이터가 너무 커요.");
-  const rows=[]; let p=0, lastRow=0;
-  for(;;){
-    const rs=xml.indexOf("<row",p); if(rs<0) break;
-    if(!_tagEndsHere(xml,rs,4)){ p=rs+4; continue; }
-    const rt=xml.indexOf(">",rs); if(rt<0) break;
-    const rAttrs=xml.slice(rs+4,rt);
-    let body="";
-    if(xml[rt-1]==="/"){ p=rt+1; }
-    else{ const re2=xml.indexOf("</row>",rt); if(re2<0) break; body=xml.slice(rt+1,re2); p=re2+6; }
-    const rA=/\br="(\d+)"/.exec(rAttrs);
-    const ri=rA?parseInt(rA[1],10):lastRow+1; lastRow=ri;
-    if(!(ri>=1)) continue;
-    if(ri>XLSX_MAX_ROWS) break;
-    const cells=[]; let cp=0, lastCol=-1;
-    for(;;){
-      const cs=body.indexOf("<c",cp); if(cs<0) break;
-      if(!_tagEndsHere(body,cs,2)){ cp=cs+2; continue; }
-      const ct=body.indexOf(">",cs); if(ct<0) break;
-      const attrs=body.slice(cs+2,ct);
-      let inner="";
-      if(body[ct-1]==="/"){ cp=ct+1; }
-      else{ const ce=body.indexOf("</c>",ct); if(ce<0) break; inner=body.slice(ct+1,ce); cp=ce+4; }
-      const ref=/\br="([A-Z]+)\d+"/.exec(attrs);
-      let ci;
-      if(ref){ ci=0; for(const ch of ref[1]) ci=ci*26+(ch.charCodeAt(0)-64); ci--; }
-      else ci=lastCol+1;
-      lastCol=ci;
-      if(ci<0||ci>=XLSX_MAX_COLS) continue;
-      cells[ci]=_cellVal(attrs, inner, sst);
-    }
-    rows[ri-1]=cells;
-  }
-  for(let i=0;i<rows.length;i++) if(!rows[i]) rows[i]=[];
-  return rows;
-}
-async function xlsxToRows(u8){
-  const entries=await zipEntries(u8);
-  const dec=new TextDecoder();
-  const sheetNames=Object.keys(entries)
-    .filter(n=>/^xl\/worksheets\/sheet\d+\.xml$/i.test(n))
-    .sort((a,b)=>parseInt(a.match(/\d+/)[0],10)-parseInt(b.match(/\d+/)[0],10));
-  if(!sheetNames.length) throw new Error("xlsx 안에서 워크시트를 찾지 못했어요.");
-  let sst=null;
-  const sstName=Object.keys(entries).find(n=>/^xl\/sharedStrings\.xml$/i.test(n));
-  if(sstName) sst=_sharedStrings(dec.decode(await zipRead(u8,entries[sstName])));
-  return _sheetToRows(dec.decode(await zipRead(u8,entries[sheetNames[0]])), sst);
-}
-
-/* ---- CSV 읽기(UTF-8 실패 시 EUC-KR) ---- */
-function csvToRows(u8){
-  let text;
-  try{ text=new TextDecoder("utf-8",{fatal:true}).decode(u8); }
-  catch(_){ text=new TextDecoder("euc-kr").decode(u8); }
-  if(text.charCodeAt(0)===0xFEFF) text=text.slice(1);
-  const rows=[]; let row=[], field="", q=false;
-  for(let i=0;i<text.length;i++){
-    const c=text[i];
-    if(q){
-      if(c==='"'){ if(text[i+1]==='"'){ field+='"'; i++; } else q=false; }
-      else field+=c;
-    }else if(c==='"') q=true;
-    else if(c===","){ row.push(field); field=""; }
-    else if(c==="\n"||c==="\r"){
-      if(c==="\r"&&text[i+1]==="\n") i++;
-      row.push(field); field=""; rows.push(row); row=[];
-      if(rows.length>XLSX_MAX_ROWS) break;
-    }else field+=c;
-  }
-  if(field!==""||row.length) { row.push(field); rows.push(row); }
-  return rows;
-}
-
-/* ---- 표(행 배열) → 데이터 입력기 트리 ---- */
-function deRowsToTree(rows){
-  const clean=v=>String(v==null?"":v).trim().slice(0,120);
-  const items=[];
-  for(let i=0;i<rows.length;i++){
-    const r=rows[i]||[];
-    const lvRaw=clean(r[0]);
-    if(!/^[1-5]$/.test(lvRaw)) continue;         // 머리글·안내·빈 줄은 자동 건너뜀
-    items.push({ line:i+1, depth:parseInt(lvRaw,10)-1,
-      dept:clean(r[1]), nm:clean(r[2]), ti:clean(r[3]), ph:clean(r[4]), cnt:clean(r[5]), flr:clean(r[6]) });
-  }
-  if(!items.length) throw new Error("데이터를 찾지 못했어요. 첫 열(단계)에 1~5 숫자가 있는 줄이 필요해요.\n‘엑셀 양식 받기’ 파일을 참고하세요.");
-  if(items.length>DE_MAX_CELLS) throw new Error(`칸이 너무 많아요 (${items.length}개, 최대 ${DE_MAX_CELLS}개).`);
-  if(items[0].depth!==0) throw new Error(`${items[0].line}행: 첫 줄은 1단계(기관장)여야 해요.`);
-  const nodes={}; const stack=[]; let rootId=null;
-  for(const it of items){
-    if(it.depth===0 && rootId) throw new Error(`${it.line}행: 1단계(기관장)는 맨 위 한 줄만 가능해요.`);
-    if(it.depth>stack.length) throw new Error(`${it.line}행: ${stack.length}단계 다음에 바로 ${it.depth+1}단계가 올 수 없어요(한 단계씩만 아래로).`);
-    stack.length=it.depth;
-    const parent=it.depth?stack[it.depth-1]:null;
-    const n=Object.assign(newNode({parent}), deDefaults(it.depth),
-      {dept:it.dept, nm:it.nm, ti:it.ti, ph:it.ph, cnt:it.cnt, flr:it.flr});
-    nodes[n.id]=n;
-    if(parent) nodes[parent].children.push(n.id); else rootId=n.id;
-    stack[it.depth]=n.id;
-  }
-  return {rootId, nodes, count:items.length};
-}
-
-/* ---- 버튼 연결 ---- */
-document.getElementById("deXlsxTpl").addEventListener("click", ()=>{
-  const blob=deXlsxTemplateBlob();
-  const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
-  a.download="기구표_입력양식.xlsx"; a.click(); URL.revokeObjectURL(a.href);
-});
-const deXlsxFile=document.getElementById("deXlsxFile");
-document.getElementById("deXlsxOpen").addEventListener("click", ()=>{ if(sharedBlock()) return; deXlsxFile.value=""; deXlsxFile.click(); });
-deXlsxFile.addEventListener("change", async ()=>{
-  const file=deXlsxFile.files&&deXlsxFile.files[0]; if(!file) return;
-  try{
-    if(file.size>XLSX_MAX_FILE) throw new Error("파일이 너무 커요 (최대 10MB).");
-    const u8=new Uint8Array(await file.arrayBuffer());
-    const rows=(u8[0]===0x50&&u8[1]===0x4B)?await xlsxToRows(u8):csvToRows(u8);
-    const tree=deRowsToTree(rows);
-    if(Object.keys(deTree.nodes).length>1 &&
-       !confirm(`엑셀에서 ${tree.count}개 칸을 읽었어요.\n현재 입력 내용을 이 데이터로 바꿀까요?`)) return;
-    deTree={rootId:tree.rootId, nodes:tree.nodes}; renderDE();
-    alert(`✅ ${tree.count}개 칸을 불러왔어요.\n내용을 확인한 뒤 ‘차트에 적용’을 누르세요.`);
-  }catch(err){
-    alert("엑셀 불러오기 실패:\n"+(err&&err.message||err));
-  }finally{ deXlsxFile.value=""; }
 });
 
 /* ------------------------------------------------------------------ */
