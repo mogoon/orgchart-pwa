@@ -107,7 +107,7 @@
   /* ===== 다른 모양(상자형·명단형): 선 없이 한 장을 꽉 채운다. 글씨 크기는 fitAlt()가 용지에 맞춰 찾는다 ===== */
   .tb.on{background:var(--accent); color:#fff; border-color:var(--accent);}
   /* 상자형·명단형에서 듣지 않는 것(칸 고치기·배치·칸 색·글씨 단추·선택 표시)은 통째로 숨긴다 */
-  body.altview #btnStack, body.altview #btnDirect, body.altview .subbar .tb-grp:not(.alt-ok), body.altview .tips{display:none !important;}
+  body.altview #btnStack, body.altview #btnDirect, body.altview #btnMemo, body.altview .subbar .tb-grp:not(.alt-ok), body.altview .tips{display:none !important;}
   /* 즐겨찾기 표시(★): 단추로 켰을 때만. 칸 귀퉁이에 얹어 폭·줄바꿈을 건드리지 않는다 */
   body.showfav .card.fav .body, body.showfav #chart.alt .p1.fav, body.showfav #chart.alt .or.fav{position:relative;}
   body.showfav .card.fav .body::before, body.showfav #chart.alt .p1.fav::before, body.showfav #chart.alt .or.fav::before{
@@ -342,10 +342,35 @@
   .card.dragging{opacity:.45;}
 
   /* footer note boxes (bottom info band) */
-  .foot{margin-top:auto; padding-top:16px; display:flex; gap:12px; flex-wrap:wrap; font-size:calc(10.5px*var(--foot-fs,1)); color:var(--foot-color,#3a434e); align-items:flex-start;}
-  .foot .box{border:1px solid #cfd6dd; border-radius:4px; padding:6px 9px; min-width:160px;}
+  /* 메모: 용지 위에 따로 뜨는 상자. 기구표 맞춤(축소)에 끼지 않고, 빈자리를 찾아 앉거나 끌어다 놓은 자리에 둔다 */
+  #page{position:relative;}
+  .foot{position:absolute; inset:10mm; pointer-events:none; text-align:left; font-size:calc(10.5px*var(--foot-fs,1)); color:var(--foot-color,#3a434e);}
+  body.altview .foot{display:none;}
+  .foot .box{position:absolute; left:0; top:0; pointer-events:auto; box-sizing:border-box; width:max-content; max-width:100%; border:1px solid #cfd6dd; border-radius:4px; padding:5px 8px; line-height:1.3;}
+  .foot .box.pub{cursor:grab;}
+  .foot .box.ovl{outline:2px solid #e5484d; outline-offset:1px;}
   .foot .box .bt{font-weight:700; margin-bottom:2px; font-size:1em;}
-  .foot .box [contenteditable]{display:block; white-space:pre-wrap; min-height:14px;}
+  .foot .box [contenteditable]{display:block; white-space:pre-wrap; min-height:14px; min-width:8em;}
+  .mrows{column-gap:1.4em;}
+  .mr{display:flex; gap:.8em; white-space:nowrap; break-inside:avoid;}
+  .mr .a{flex:1;} .mr .t{min-width:var(--tw,0); font-variant-numeric:tabular-nums;}
+  .mr.sub{font-weight:700;}
+  .mbar{display:none; position:absolute; left:-1px; bottom:100%; padding-bottom:3px; white-space:nowrap; font-size:11px; gap:3px; z-index:5;}
+  .foot .box:hover .mbar, .foot .box.drag .mbar{display:flex;}
+  .mbar > *{border:1px solid #b8c1cc; background:#fff; color:#27313c; border-radius:4px; padding:2px 6px; font:inherit; cursor:pointer; line-height:1.3;}
+  .mbar .mgrip{cursor:grab; background:#eef3ff;}
+  #memoWarn{display:none; color:#c22;}
+  /* 상자형·명단형 안에 흘려 넣은 메모 */
+  .amemo{color:var(--foot-color,#3a434e); cursor:pointer;}
+  .amemo.areasel{outline-offset:-2px;}
+  .or.am{grid-template-columns:1fr auto; white-space:normal;} .or.am .t{font-size:.86em; font-variant-numeric:tabular-nums; white-space:nowrap;} .or.am .a{font-size:.86em;}
+  .or.am.sub .a, .or.am-t .a{font-weight:800;} .or.am-t{background:#eef1f4; grid-template-columns:1fr;}
+  .ol .grp.amemo{break-inside:auto;}
+  .am-x{white-space:pre-wrap; font-size:.86em; padding:.1em .3em;}
+  .od.amemo > .db{display:block; padding:.1em .35em; font-size:.86em;}
+  .od.amemo .amr{display:flex; gap:.6em; justify-content:space-between; break-inside:avoid;} .od.amemo .amr .t{white-space:nowrap; font-variant-numeric:tabular-nums;}
+  .od.amemo .amr.sub{font-weight:800;}
+  .oz.memo > .zh{background:#e6e9ee;}
 
   /* tip bar */
   .tips{font-size:11.5px; color:var(--muted); padding:6px 14px; background:#f7f9fb; border-bottom:1px solid var(--border);}
@@ -360,6 +385,7 @@
   @media print{
     *{ -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; color-adjust:exact !important; }
     .no-print, .toolbar, .subbar, .tips{display:none !important;}
+    .foot .box.ovl{outline:none;}
     body{background:#fff;}
     .scroller{overflow:visible; padding:0; min-height:0; text-align:left;}
     #pageScaler{transform:none !important; margin:0 !important; display:block;}
@@ -386,6 +412,7 @@
       <button class="tb" id="btnStack" title="차장별 묶음을 옆으로 나란히 ↔ 위아래로 쌓기" style="display:none">⇵ 상하 배치</button>
       <button class="tb" id="btnDirect" title="차장 밑이 아닌 직속 부서(예: 상임위)와 맨 위 칸을 잇는 선을 두거나 없애기" style="display:none">│ 직속 선 있음</button>
       <button class="tb" id="btnFav" title="연락처에서 ☆로 즐겨찾기한 사람 이름 옆에 ★ 표시 — 이 PC에서만 보이는 표시라 기본은 꺼져 있어요" style="display:none">☆ 즐겨찾기 표시</button>
+      <button class="tb" id="btnMemo" title="용지에 짧은 안내 글 상자를 더합니다. 전화번호 목록은 연락처 화면의 '공용 번호'에 넣으면 메모로 따라옵니다">＋ 메모</button>
     </div>
 
     <div class="tb-grp">
@@ -476,10 +503,10 @@
   </div>
 </div>
 
-<div class="altnote no-print">이 모양은 <b>보기·인쇄 전용</b>입니다 · 글씨는 용지에 들어가는 가장 큰 크기로 자동 맞춤<span id="altPt"></span> · <b>글씨 색</b>은 이름을 눌러 단계를 고른 뒤, <b>전화번호 색</b>은 전체에 적용 · 제목·날짜·메모는 눌러서 고침 · 사람·부서는 연락처에서, 칸 배경·배치는 <b>선 그림</b>에서</div>
+<div class="altnote no-print">이 모양은 <b>보기·인쇄 전용</b>입니다 · 글씨는 용지에 들어가는 가장 큰 크기로 자동 맞춤<span id="altPt"></span> · <b>글씨 색</b>은 이름을 눌러 단계를 고른 뒤, <b>전화번호 색</b>은 전체에 적용 · 제목·날짜는 눌러서 고침 · 메모 글과 자리는 <b>선 그림</b>에서 · 사람·부서는 연락처에서, 칸 배경·배치는 <b>선 그림</b>에서</div>
 <div class="tips no-print">
   <b>휠</b>로 확대·축소 · <b>스페이스</b>를 누른 채 끌면 화면 이동 · 글자를 클릭하면 바로 수정 · 칸에 마우스를 올리면 <b>＋·×</b> 버튼 · 드래그해 칸 <b>가운데</b>에 놓으면 하위로, <b>좌·우 가장자리</b>에 놓으면 같은 레벨로 이동 · 칸 선택 후 <b>🖼 사진</b>으로 사진 넣기 · 단축키
-  <kbd>Tab</kbd> 하위추가 <kbd>Enter</kbd> 형제추가 · 삭제는 <b>🗑 버튼·× 아이콘</b> · <b>자동 저장됨</b>
+  <kbd>Tab</kbd> 하위추가 <kbd>Enter</kbd> 형제추가 · 삭제는 <b>🗑 버튼·× 아이콘</b> · <b>메모</b>는 빈자리에 자동으로 앉고, 마우스를 올려 <b>✥ 옮기기·단 수</b>로 조정 · <b>자동 저장됨</b>
 </div>
 
 <div class="scroller" id="scroller">
@@ -497,9 +524,8 @@
         </div>
 
         <div class="chart" id="chart"></div>
-
-        <div class="foot" id="foot"></div>
       </div>
+      <div class="foot" id="foot"></div>
     </div>
   </div>
 </div>
@@ -508,6 +534,7 @@
 <div class="statusbar no-print">
   <span class="subbar-title">선택</span>
   <span class="selnote" id="selNote">칸을 클릭해서 선택하세요</span>
+  <span id="memoWarn" class="selnote no-print">· 빨간 테두리 메모는 칸과 겹칩니다 — 끌어 옮기거나 단 수를 바꾸세요</span>
   <span class="tb-spacer"></span>
   <div class="tb-grp">
     <span class="tb-cap">화면 확대</span>
@@ -1206,7 +1233,12 @@ function boxHTML(){
   const zones=R.units.slice();
   if(R.people.length) zones.unshift({name:"", head:null, people:R.people, units:[], n:R.people.length, ghost:false, d:0});
   const col=state.meta.orient==="portrait";
-  return `<div class="ob"><div class="ob-chief ${R.head&&R.head.fav?"fav":""}" ${dAttr(0)}><div class="t">${esc(R.name)}</div><div class="n">${esc(R.head?R.head.nm:"")}</div><div class="p">${R.head?hp(R.head):""}</div></div><div class="ob-body ${col?"col":""}">${zones.map(zone).join("")}</div></div>`;
+  // 메모는 맨 끝 영역 하나로 흘려 넣는다(글씨는 다른 칸과 함께 맞춰짐)
+  const ms=memoData(true), mrows=ms.reduce((a,m)=>a+memoRows(m),0);
+  const mz=ms.length ? `<div class="oz memo" data-n="${Math.max(2,Math.round(mrows*.45))}" style="flex:${Math.max(2,Math.round(mrows*.45))} 1 0"><div class="zh"><span class="t">메모</span></div><div class="zb">${ms.map(m=>{
+      const n=memoRows(m), body=m.items ? m.items.map(it=>`<div class="amr ${it.tel?"":"sub"}"><span>${esc(it.name)}</span><span class="t">${esc(it.tel)}</span></div>`).join("") : `<div style="white-space:pre-wrap">${esc(m.text)}</div>`;
+      return `<div class="od amemo" style="flex:${n} 1 ${n>16?26:13}em"><div class="dh"><span class="t">${esc(m.title)}</span></div><div class="db" style="${n>16?"column-count:2; column-gap:1em":""}">${body}</div></div>`; }).join("")}</div></div>` : "";
+  return `<div class="ob"><div class="ob-chief ${R.head&&R.head.fav?"fav":""}" ${dAttr(0)}><div class="t">${esc(R.name)}</div><div class="n">${esc(R.head?R.head.nm:"")}</div><div class="p">${R.head?hp(R.head):""}</div></div><div class="ob-body ${col?"col":""}">${zones.map(zone).join("")}${mz}</div></div>`;
 }
 function listHTML(){
   const R=altModel();
@@ -1217,7 +1249,9 @@ function listHTML(){
     const h=(u.name||u.head) ? row(lv===0?"hz":"hd", u.name+(u.head&&u.head.ti?" · "+u.head.ti:""), u.head, u.d) : "";
     return h+ppl(u.people)+u.units.map(x=>unit(x,lv+1)).join("");
   };
-  return `<div class="ol">${row("hc", R.name, R.head, 0)}${ppl(R.people)}${R.units.map(x=>unit(x,0)).join("")}</div>`;
+  const memos=memoData(true).map(m=>`<div class="grp amemo"><div class="or am am-t"><span class="a">${esc(m.title||"메모")}</span></div>${
+    m.items ? m.items.map(it=>`<div class="or am ${it.tel?"":"sub"}"><span class="a">${esc(it.name)}</span><span class="t">${esc(it.tel)}</span></div>`).join("") : `<div class="am-x">${esc(m.text)}</div>`}</div>`).join("");
+  return `<div class="ol">${row("hc", R.name, R.head, 0)}${ppl(R.people)}${R.units.map(x=>unit(x,0)).join("")}${memos}</div>`;
 }
 // 상자형·명단형: 이름을 누르면 그 줄(단계) 전체가 골라지고, 글씨 색 단추가 그 줄에 듣는다
 function altSelect(d){
@@ -1298,23 +1332,118 @@ function render(){
   // re-fit chart into the sheet after layout (keep current display zoom)
   requestAnimationFrame(()=>{ if(typeof fitContent==="function") fitContent(); });
 }
+/* ===== 메모 =====
+   두 가지가 한데 놓인다: 연락처 화면의 "공용 번호" 묶음(여기서는 못 고침, 이름·번호 줄 맞춤)과
+   이 화면에서 쓰는 짧은 글(state.footer). 선 그림에서는 용지 위에 따로 떠서 빈자리에 앉고(끌어 옮길 수 있음),
+   상자형·명단형에서는 그림 맨 끝에 흘러 들어간다. */
+let PUBM=null;
+function pubMemos(){
+  if(PUBM) return PUBM;
+  const str=(x,n)=>String(x==null?"":x).replace(/[\u0000-\u001f]/g," ").trim().slice(0,n);
+  try{ const v=JSON.parse(localStorage.getItem("grooveplay_pub_v1")||"[]");
+    PUBM=(Array.isArray(v)?v:[]).filter(g=>g && typeof g==="object").slice(0,30).map(g=>({title:str(g.title,80),
+      items:(Array.isArray(g.items)?g.items:[]).filter(it=>it && typeof it==="object").slice(0,200).map(it=>({name:str(it.name,80), tel:str(it.tel,60)})).filter(it=>it.name||it.tel)}))
+      .filter(g=>g.title||g.items.length);
+  }catch(_){ PUBM=[]; }
+  return PUBM;
+}
+// skipEmpty: 빈 글 상자는 뺀다(상자형·명단형)
+function memoData(skipEmpty){
+  const a=pubMemos().map(g=>({key:"p:"+g.title, title:g.title, items:g.items}));
+  state.footer.forEach((b,i)=>{ if(skipEmpty && !String(b.title||"").trim() && !String(b.text||"").trim()) return; a.push({foot:i, title:b.title||"", text:b.text||""}); });
+  return a;
+}
+const memoRows=m=>1+(m.items ? m.items.length : String(m.text||"").split("\n").length);
+// 자리·단 수: 글 상자는 제 안에(footer[i].pos), 공용 번호는 묶음 이름으로(meta.memoPos) 둔다. x·y는 용지 안쪽 폭·높이에 대한 비율
+function memoPos(el){
+  if(el.dataset.foot!=null){ const b=state.footer[+el.dataset.foot]; return (b && b.pos) || null; }
+  const mp=state.meta.memoPos; return (mp && Object.prototype.hasOwnProperty.call(mp, el.dataset.memo) && mp[el.dataset.memo]) || null;
+}
+function setMemoPos(el,pos){
+  const empty=!pos || !Object.keys(pos).length;
+  if(el.dataset.foot!=null){ const b=state.footer[+el.dataset.foot]; if(!b) return; if(empty) delete b.pos; else b.pos=pos; return; }
+  const k=el.dataset.memo; if(!k || k==="__proto__") return;
+  if(!state.meta.memoPos || typeof state.meta.memoPos!=="object") state.meta.memoPos={};
+  if(empty) delete state.meta.memoPos[k]; else state.meta.memoPos[k]=pos;
+}
 function renderFootMeta(){
-  footEl.innerHTML = state.footer.map((b,i)=>`
-    <div class="box" data-foot="${i}">
-      <div class="bt" contenteditable data-footfield="title" data-ph="제목">${esc(b.title)}</div>
-      <div contenteditable data-footfield="text" data-ph="내용">${esc(b.text)}</div>
-    </div>`).join("") + `<button class="tb no-print" id="addFoot" style="align-self:flex-start;">＋ 메모</button>`;
-  document.getElementById("addFoot")?.addEventListener("click",()=>{
-    state.footer.push({title:"",text:""}); render(); save();
-  });
+  const posOf=m=>{ if(m.foot!=null) return state.footer[m.foot].pos||{}; const mp=state.meta.memoPos; return (mp && Object.prototype.hasOwnProperty.call(mp,m.key) && mp[m.key]) || {}; };
+  footEl.innerHTML = memoData(false).map(m=>{
+    const c=Math.min(4,Math.max(1,(posOf(m).c|0)||1)), cs=c>1?` style="column-count:${c}"`:"";
+    const bar=`<div class="mbar no-print"><span class="mgrip" title="끌어서 옮기기">✥ 옮기기</span><button data-m="col" title="내용을 여러 단으로 나눠 높이를 줄입니다">${c}단</button><button data-m="auto" title="빈자리를 다시 찾아 앉힙니다">자동 자리</button>${m.foot!=null?`<button data-m="del" title="이 메모 지우기">×</button>`:""}</div>`;
+    if(m.items){
+      const tw=m.items.reduce((a,it)=>Math.max(a,it.tel.length),0);
+      return `<div class="box pub" data-memo="${esc(m.key)}" title="연락처 화면의 '공용 번호'에서 고칩니다 · 끌어서 옮기기">${bar}<div class="bt">${esc(m.title)}</div><div class="mrows"${cs.replace('"',`"--tw:${(tw*.56).toFixed(1)}em; `)||` style="--tw:${(tw*.56).toFixed(1)}em"`}>${
+        m.items.map(it=>it.tel ? `<div class="mr"><span class="a">${esc(it.name)}</span><span class="t">${esc(it.tel)}</span></div>` : `<div class="mr sub"><span class="a">${esc(it.name)}</span></div>`).join("")}</div></div>`;
+    }
+    return `<div class="box" data-foot="${m.foot}">${bar}
+      <div class="bt" contenteditable data-footfield="title" data-ph="제목">${esc(m.title)}</div>
+      <div contenteditable data-footfield="text" data-ph="내용"${cs}>${esc(m.text)}</div>
+    </div>`; }).join("");
   // header meta
   document.querySelectorAll("[data-meta]").forEach(el=>{
     const k = el.dataset.meta;
     if(document.activeElement!==el) el.textContent = state.meta[k]||"";
   });
 }
+// 선 그림: 메모를 앉힌다. 끌어다 놓은 것은 그 자리에, 나머지는 칸·머리말·다른 메모와 겹치지 않는 자리를 아래 왼쪽부터 찾는다
+function placeMemos(){
+  if(isAlt() || !footEl) return;
+  const boxes=[...footEl.querySelectorAll(".box")], warn=document.getElementById("memoWarn");
+  if(!boxes.length){ if(warn) warn.style.display="none"; return; }
+  const L=footEl.getBoundingClientRect(), W=footEl.offsetWidth, H=footEl.offsetHeight, k=(L.width/W)||1;
+  const obs=[...chartEl.querySelectorAll(".card"), ...document.querySelectorAll(".doc-header .title, .doc-header .date, .doc-header .addr, .doc-header .legend")]
+    .map(e=>{ const r=e.getBoundingClientRect(); return {x:(r.left-L.left)/k, y:(r.top-L.top)/k, w:r.width/k, h:r.height/k}; }).filter(r=>r.w>1 && r.h>1);
+  const hit=(x,y,w,h,list,g)=>list.some(o=>x<o.x+o.w+g && x+w+g>o.x && y<o.y+o.h+g && y+h+g>o.y);
+  const placed=b=>{ const p=memoPos(b); return !!(p && typeof p.x==="number" && typeof p.y==="number"); };
+  const done=[]; let bad=0;
+  boxes.filter(placed).concat(boxes.filter(b=>!placed(b))).forEach(b=>{
+    const w=b.offsetWidth, h=b.offsetHeight; let x=0, y=Math.max(0,H-h), over=false;
+    if(placed(b)){ const p=memoPos(b);
+      x=Math.min(Math.max(0,p.x*W), Math.max(0,W-w)); y=Math.min(Math.max(0,p.y*H), Math.max(0,H-h));
+      over=hit(x,y,w,h,obs,0) || hit(x,y,w,h,done,0);
+    }else{
+      let found=false;
+      scan: for(let yy=H-h; yy>=0; yy-=10) for(let xx=0; xx<=W-w; xx+=10)
+        if(!hit(xx,yy,w,h,obs,5) && !hit(xx,yy,w,h,done,5)){ x=xx; y=yy; found=true; break scan; }
+      over=!found;
+    }
+    b.style.left=x+"px"; b.style.top=y+"px"; b.classList.toggle("ovl",over); if(over) bad++;
+    done.push({x,y,w,h});
+  });
+  if(warn){ warn.style.display=bad?"inline":"none"; }
+}
+// 끌어 옮기기: 공용 번호 상자는 어디를 잡아도, 글 상자는 손잡이(✥)로
+footEl.addEventListener("pointerdown", e=>{
+  const box=e.target.closest(".box"); if(!box || e.button || e.target.closest("button")) return;
+  if(box.dataset.foot!=null && !e.target.closest(".mgrip")) return;
+  e.preventDefault();
+  const W=footEl.offsetWidth, H=footEl.offsetHeight, k=(footEl.getBoundingClientRect().width/W)||1;
+  const sx=parseFloat(box.style.left)||0, sy=parseFloat(box.style.top)||0, cx=e.clientX, cy=e.clientY; let moved=false, x=sx, y=sy;
+  const mv=ev=>{ if(!moved && Math.abs(ev.clientX-cx)+Math.abs(ev.clientY-cy)<4) return; moved=true; box.classList.add("drag");
+    x=Math.min(Math.max(0,sx+(ev.clientX-cx)/k), Math.max(0,W-box.offsetWidth)); y=Math.min(Math.max(0,sy+(ev.clientY-cy)/k), Math.max(0,H-box.offsetHeight));
+    box.style.left=x+"px"; box.style.top=y+"px"; };
+  const up=()=>{ window.removeEventListener("pointermove",mv); window.removeEventListener("pointerup",up); box.classList.remove("drag");
+    if(!moved) return;
+    setMemoPos(box, Object.assign({}, memoPos(box)||{}, {x:+(x/W).toFixed(4), y:+(y/H).toFixed(4)})); placeMemos(); save(); };
+  window.addEventListener("pointermove",mv); window.addEventListener("pointerup",up);
+  selectArea("foot");
+});
+footEl.addEventListener("click", e=>{
+  const b=e.target.closest(".mbar button"); if(!b) return;
+  const box=b.closest(".box"), p=Object.assign({}, memoPos(box)||{});
+  if(b.dataset.m==="col"){ p.c=((p.c|0)||1)%4+1; if(p.c===1) delete p.c; setMemoPos(box,p); }
+  else if(b.dataset.m==="auto"){ delete p.x; delete p.y; setMemoPos(box,p); }
+  else if(b.dataset.m==="del"){ const i=+box.dataset.foot, f=state.footer[i];
+    if(!f || ((f.title||f.text) && !confirm("이 메모를 지울까요?"))) return; state.footer.splice(i,1); }
+  renderFootMeta(); placeMemos(); save();
+});
+document.getElementById("btnMemo").addEventListener("click", ()=>{
+  state.footer.push({title:"",text:""}); renderFootMeta(); placeMemos(); save();
+  const b=footEl.querySelector(`[data-foot="${state.footer.length-1}"] [data-footfield="title"]`); if(b) b.focus();
+});
 function applyMetaFonts(){
-  const f=document.getElementById("fit");
+  const f=document.getElementById("page");
   if(!f) return;
   f.style.setProperty("--title-fs", state.meta.titleFont||1);
   f.style.setProperty("--info-fs",  state.meta.infoFont||1);
@@ -1357,13 +1486,14 @@ document.querySelectorAll("[data-meta]").forEach(el=>{
 });
 
 // footer editing
+let memoT=null;
 footEl.addEventListener("input", e=>{
   const box = e.target.closest("[data-foot]"); if(!box) return;
   const i = +box.dataset.foot;
   const f = e.target.dataset.footfield;
   // innerText로 줄바꿈(엔터) 보존 — textContent는 <br>/<div>를 버려서 재렌더링 시 한 줄로 합쳐짐
   if(state.footer[i]) state.footer[i][f] = e.target.innerText.replace(/\n$/,"");
-  scheduleSave();
+  scheduleSave(); clearTimeout(memoT); memoT=setTimeout(placeMemos,400);
 });
 
 // Enter inside single-line fields = blur (no newline); except phone/footer text allow newline with shift
@@ -1397,7 +1527,7 @@ function selectArea(type){
   if(type==="title") document.querySelector(".doc-header .title")?.classList.add("areasel");
   if(type==="info"){ document.querySelector(".doc-header .date")?.classList.add("areasel");
                      document.querySelector(".doc-header .addr")?.classList.add("areasel"); }
-  if(type==="foot") document.getElementById("foot")?.classList.add("areasel");
+  if(type==="foot") document.querySelectorAll("#foot .box, #chart .amemo").forEach(e=>e.classList.add("areasel"));
   updateCtx();
 }
 chartEl.addEventListener("focusin", e=>{
@@ -1405,7 +1535,7 @@ chartEl.addEventListener("focusin", e=>{
   if(card) selectNode(card.dataset.id);
 });
 chartEl.addEventListener("click", e=>{
-  if(isAlt()){ const el=e.target.closest("[data-d]"); if(el) altSelect(+el.dataset.d); return; }
+  if(isAlt()){ if(e.target.closest(".amemo")){ selectArea("foot"); return; } const el=e.target.closest("[data-d]"); if(el) altSelect(+el.dataset.d); return; }
   const btn = e.target.closest("button[data-act]");
   if(btn){
     const card = e.target.closest("[data-id]");
@@ -1426,7 +1556,7 @@ footEl.addEventListener("focusin", ()=>selectArea("foot"));
 function updateCtx(){
   const note = document.getElementById("selNote");
   if(fontTarget && fontTarget.type!=="row"){
-    const lbl={title:"제목", info:"주소·날짜", foot:"하단 메모"}[fontTarget.type];
+    const lbl={title:"제목", info:"주소·날짜", foot:"메모"}[fontTarget.type];
     const key={title:"titleFont", info:"infoFont", foot:"footFont"}[fontTarget.type];
     const v=Math.round(((state.meta[key]||1))*100);
     note.innerHTML = isAlt() ? `선택: <b>${lbl}</b> · 글씨 색을 고르세요` : `선택: <b>${lbl}</b> · 글씨 ${v}% · 글씨 가＋/－로 조절`;
@@ -1829,6 +1959,7 @@ function fitContent(){
   // fill the sheet vertically: stretch #fit to page height so footer sits at the bottom
   fitEl.style.minHeight=(availH/s)+"px";
   fitEl.style.transform=`scale(${s})`;
+  placeMemos();
 }
 /* screen zoom: scales the whole sheet for comfortable viewing (print ignores it) */
 function applyDisplay(z){
@@ -1970,6 +2101,7 @@ document.getElementById("btnPdf").addEventListener("click", async ()=>{
         doc.querySelectorAll(".no-print").forEach(e=>e.remove());
         doc.querySelectorAll(".card.sel").forEach(e=>e.classList.remove("sel"));
         doc.querySelectorAll(".areasel").forEach(e=>e.classList.remove("areasel"));
+        doc.querySelectorAll(".ovl").forEach(e=>e.classList.remove("ovl"));
       }});
     scalerEl.style.transform=prevScaler;
     const land=state.meta.orient!=="portrait";

@@ -27,7 +27,8 @@ const H = await tab(8831), A = await tab(8832), B = await tab(8833);
 
 console.log("1. 화면");
 ok(await H.ev("getComputedStyle(shareBtn).display!=='none'"), "독 + 넓은 화면에서 [PC 공유] 단추 보임");
-await A.ev("ORG[0].dept='받는1 원래 부서'; save(); render(); 1");
+await A.ev("ORG[0].dept='받는1 원래 부서'; save(); PUB=[{title:'받는1 번호',items:[{name:'가상실',tel:'1111'}]}]; savePub(); render(); 1");
+await H.ev("PUB=cleanPub([{title:'가상 행정전화',items:[{name:'가상 기자실',tel:'8390~5'},{name:'x',tel:'1',evil:1}], evil:1}]); savePub(); 1");
 // 기구표 설정: 원본은 제목·용지·메모(+받으면 안 되는 값), 받는1은 제 것
 await H.ev(`localStorage.setItem('orgchart:v3', JSON.stringify({meta:{title:'가상 기구표',paper:'A3',font:1.2,evil:'x',titleColor:'javascript:1'},footer:[{title:'안내',text:'가상 메모'}],rootId:'r',nodes:{r:{id:'r',children:[]}}})); 1`);
 await A.ev(`localStorage.setItem('orgchart:v3', JSON.stringify({meta:{title:'받는1 원래 제목'},footer:[],rootId:'r',nodes:{r:{id:'r',children:[]}}})); 1`);
@@ -62,6 +63,8 @@ ok(await A.ev("COMPANY") === await H.ev("COMPANY"), "기관명도 같음");
 const ap = JSON.parse(await A.ev("localStorage.getItem('orgchart:v3')"));
 ok(ap.meta.title === "가상 기구표" && ap.meta.paper === "A3" && ap.meta.font === 1.2 && ap.footer[0].text === "가상 메모", "기구표 설정(제목·용지·글씨·메모)도 받음");
 ok(!("evil" in ap.meta) && !("titleColor" in ap.meta), "모르는 항목·잘못된 색은 받지 않음");
+const apub = JSON.parse(await A.ev("JSON.stringify(PUB)"));
+ok(apub.length === 1 && apub[0].title === "가상 행정전화" && apub[0].items[0].tel === "8390~5" && !("evil" in apub[0]) && !("evil" in apub[0].items[1]), "공용 번호 묶음도 받음(모르는 항목은 버림)");
 const bk = JSON.parse(await H.ev("JSON.stringify({p:printSettings()})"));
 ok(bk.p && bk.p.meta.title === "가상 기구표" && bk.p.footer.length === 1, "원본 PC 백업에 실릴 기구표 설정");
 ok(await A.ev("document.getElementById('sharedTag').textContent.includes('총무 PC에서 받음')"), "받은 표시(원본 PC 이름)");
@@ -114,6 +117,7 @@ ok(await A.ev("!!document.getElementById('sharedTag')"), "새로고침 뒤에도
 console.log("8. 끊기 · 끝내기");
 await H.ev(`SH.host.remove(${JSON.stringify(pc.id)})`);
 ok(await waitFor(() => A.ev("!sharedInfo() && ORG[0].dept==='받는1 원래 부서'")), "끊긴 받는1: 받은 것 지우고 잇기 전 조직도로");
+ok(await A.ev("PUB.length===1 && PUB[0].title==='받는1 번호'"), "끊긴 받는1: 공용 번호도 잇기 전 것으로");
 ok(await A.ev("!document.getElementById('sharedTag')"), "받은 표시 사라짐");
 ok(await A.ev("JSON.parse(localStorage.getItem('orgchart:v3')).meta.title==='받는1 원래 제목'"), "기구표 설정도 잇기 전 것으로");
 await H.ev("ORG[0].dept='끊은 뒤 고침'; save(); 1");

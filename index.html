@@ -163,6 +163,21 @@
   .home .home-title{padding-left:10px}
   .home .home-empty{padding-left:10px}
   .home .m{opacity:1;transform:none}
+  /* 공용 번호(방·기관 번호 묶음) */
+  .pubsec{background:var(--surface);border-radius:20px;padding:12px 14px;margin:10px 14px 0;box-shadow:var(--shadow)}
+  .pubsec>.home-title{padding-left:4px}
+  .pubwrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;align-items:start}
+  .pubg{border:1px solid var(--line,rgba(120,130,150,.25));border-radius:14px;padding:8px 12px 10px;min-width:0}
+  .pubt{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:800;padding:2px 0 6px}
+  .pubt .dept-tools{margin-left:auto}
+  .pubr{display:flex;gap:10px;align-items:baseline;font-size:14px;padding:3px 0;border-top:1px dashed var(--line,rgba(120,130,150,.2))}
+  .pubr .pn{flex:1;min-width:0;overflow-wrap:anywhere}
+  .pubr .pt{flex:none;font-variant-numeric:tabular-nums;font-weight:700;color:inherit;text-decoration:none}
+  .pubr a.pt{color:var(--accent)}
+  .pubr.sub{font-weight:700;color:var(--sub);border-top:none;padding-top:7px}
+  .pub-add{width:100%;border:1.5px dashed color-mix(in srgb,var(--accent) 45%,transparent);background:none;color:var(--accent);
+    font-family:inherit;font-size:13px;font-weight:700;padding:10px;border-radius:12px;cursor:pointer;margin-top:10px}
+  #pText{min-height:220px;tab-size:4;font-variant-numeric:tabular-nums;white-space:pre}
   .ri.home .hstar{color:#f0a500;font-size:14px;width:10px;text-align:center}
   /* 인원 행 */
   .m{display:flex;gap:12px;align-items:center;padding:10px 16px;cursor:default;
@@ -422,6 +437,22 @@
   </div>
 </div>
 
+<!-- 공용 번호 묶음 편집 -->
+<div class="mask" id="pMask">
+  <div class="sheet">
+    <h3 id="pTitle">공용 번호 묶음</h3>
+    <div class="fld"><label>묶음 이름</label><input id="pName" placeholder="예: 행정전화, 팩스, 파견·교육"></div>
+    <div class="fld"><label>번호 <span style="color:var(--sub2);font-weight:400">(한 줄에 하나 · 이름 뒤에 번호)</span></label>
+      <textarea id="pText" placeholder="기자실 8390~5&#10;안내실(1층) : 8400&#10;홍길동 010-0000-0000"></textarea>
+      <div class="hint">이름과 번호 사이는 띄어쓰기·쌍점(:)·탭 어느 것이든 됩니다. 번호 없이 이름만 쓴 줄은 작은 제목이 됩니다. 엑셀에서 두 칸을 복사해 붙여도 됩니다. 기구표 인쇄에서는 메모 상자로 들어갑니다.</div></div>
+    <div class="sheet-btns">
+      <button class="b-del" id="pDelete" style="display:none">삭제</button>
+      <button class="b-cancel" id="pCancel">취소</button>
+      <button class="b-save" id="pSave">저장</button>
+    </div>
+  </div>
+</div>
+
 <div class="mask" id="nMask">
   <div class="sheet">
     <h3>회사명 바꾸기</h3>
@@ -518,6 +549,7 @@ let editMode = false;
 let openState = {};
 let mEditRef = null;
 let dEditRef = null;
+let PUB = loadPub();                               // 공용 번호 묶음 [{title, items:[{name, tel}]}]
 let selDept = -1;                                  // 사이드바형에서 포커싱된 부서 (-1 = 홈: 즐겨찾기·최근 조회)
 
 // ---------- 즐겨찾기 · 최근 조회 (이 브라우저에만 저장) ----------
@@ -571,6 +603,74 @@ function homeHTML(){
 }
 const mqWide = window.matchMedia('(min-width:700px)');
 mqWide.addEventListener('change', ()=>render());   // 좁은/넓은 화면 전환 시 재구성
+
+// ---------- 공용 번호: 사람이 아니라 방·기관에 붙은 번호(행정전화·팩스·파견자 등). 기구표에서는 메모 상자가 된다 ----------
+// 밖에서 온 값(백업·공유)도 이 함수로 걸러 정해진 꼴로만 받는다
+function cleanPub(v){
+  const str=(x,n)=>String(x==null?'':x).replace(/[\u0000-\u001f]/g,' ').trim().slice(0,n);
+  return (Array.isArray(v)?v:[]).filter(g=>g && typeof g==='object').slice(0,30).map(g=>({
+    title:str(g.title,80),
+    items:(Array.isArray(g.items)?g.items:[]).filter(it=>it && typeof it==='object').slice(0,200)
+      .map(it=>({name:str(it.name,80), tel:str(it.tel,60)})).filter(it=>it.name||it.tel)
+  })).filter(g=>g.title||g.items.length);
+}
+function loadPub(){ try{ return cleanPub(JSON.parse(localStorage.getItem('grooveplay_pub_v1')||'[]')); }catch(e){ return []; } }
+function savePub(){
+  try{ if(PUB.length) localStorage.setItem('grooveplay_pub_v1', JSON.stringify(PUB)); else localStorage.removeItem('grooveplay_pub_v1'); }catch(e){}
+  if(typeof sharePublishSoon==='function') sharePublishSoon();
+}
+// 입력 창의 글 ↔ 항목. 한 줄 = "이름 번호"(탭·쌍점·띄어쓰기로 나눔), 번호 없는 줄은 작은 제목
+function parsePubText(t){
+  const NUM=/^[0-9(][0-9\s~,\-–.·\/()]*$/;
+  return String(t||'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{
+    const tab=l.split(/\t+/);
+    if(tab.length>1) return {name:tab[0].trim(), tel:tab.slice(1).join(' ').trim()};
+    if(NUM.test(l)) return {name:'', tel:l};
+    let m=l.match(/^(.*?)\s*[:：]\s*([0-9(].*)$/);
+    if(!m){ m=l.match(/^(.*?)\s+([0-9(][0-9\s~,\-–.·\/()]*)$/); if(m && !/[0-9]/.test(m[2])) m=null; }
+    return m ? {name:m[1].trim(), tel:m[2].trim()} : {name:l, tel:''};
+  });
+}
+function pubText(g){ return g.items.map(it=>it.tel ? it.name+'\t'+it.tel : it.name).join('\n'); }
+function pubHTML(query){
+  const ql=(query||'').toLowerCase();
+  return PUB.map((g,gi)=>{
+    const all=!ql || g.title.toLowerCase().includes(ql);
+    const its=g.items.filter(it=>all || (it.name+' '+it.tel+' '+it.tel.replace(/-/g,'')).toLowerCase().includes(ql));
+    if(ql && !its.length) return '';
+    const tools=editMode && !ql ? `<span class="dept-tools">
+        <button class="mini" onclick="movePub(${gi},-1)" title="위로">${IC.up}</button>
+        <button class="mini" onclick="movePub(${gi},1)" title="아래로">${IC.down}</button>
+        <button class="mini" onclick="openPub(${gi})" title="수정">${IC.pen}</button></span>` : '';
+    return `<div class="pubg"><div class="pubt"><span>${hl(g.title,query)}</span>${tools}</div>${its.map(it=>{
+      if(!it.tel) return `<div class="pubr sub">${hl(it.name,query)}</div>`;
+      const dg=it.tel.replace(/[^0-9]/g,''), dial=/^0\d{8,10}$/.test(dg);      // 온전한 전화번호만 누르면 걸리게
+      return `<div class="pubr"><span class="pn">${hl(it.name,query)}</span>${dial?`<a class="pt" href="tel:${dg}">${hl(it.tel,query)}</a>`:`<span class="pt">${hl(it.tel,query)}</span>`}</div>`;
+    }).join('')}</div>`;
+  }).join('');
+}
+function pubSection(query){
+  const inner=pubHTML(query);
+  if(!inner && !(editMode && !query)) return '';
+  return `<div class="home-title">공용 번호<span class="ph-cnt">${PUB.reduce((a,g)=>a+g.items.filter(it=>it.tel).length,0)}</span></div>
+    ${inner?`<div class="pubwrap">${inner}</div>`:''}
+    ${editMode && !query?`<button class="pub-add" onclick="openPub(-1)">＋ 공용 번호 묶음 추가 (행정전화 · 팩스 · 파견자 등)</button>`:''}`;
+}
+let pEditRef=-1;
+function openPub(gi){
+  pEditRef=gi; const g=PUB[gi];
+  document.getElementById('pTitle').textContent=g?'공용 번호 묶음 수정':'공용 번호 묶음 추가';
+  document.getElementById('pName').value=g?g.title:'';
+  document.getElementById('pText').value=g?pubText(g):'';
+  document.getElementById('pDelete').style.display=g?'inline-block':'none';
+  document.getElementById('pMask').classList.add('show');
+  setTimeout(()=>document.getElementById('pName').focus(),50);
+}
+function closePub(){ document.getElementById('pMask').classList.remove('show'); }
+function movePub(gi,dir){
+  const j=gi+dir; if(j<0 || j>=PUB.length) return;
+  [PUB[gi],PUB[j]]=[PUB[j],PUB[gi]]; savePub(); render();
+}
 
 function load(){
   try{
@@ -825,6 +925,10 @@ function render(){
     box.appendChild(dept);
   });
 
+  { const ph=pubSection(query);
+    if(ph){ const sec=document.createElement('div'); sec.className='pubsec'; sec.innerHTML=ph; box.appendChild(sec);
+      if(query && PUB.length) anyResult=true; } }
+
   if(railMode){
     // 부서 목록을 상단바 아래에 고정하고, 클릭하면 해당 부서로 스크롤
     const rl=list.querySelector('.rail-list'), top=document.querySelector('.top');
@@ -857,7 +961,7 @@ function renderSidebar(){
   empty.className='empty';                          // 검색 결과 안내 숨김
   if(!ORG.length){ list.innerHTML=''; return; }
   if(selDept>=ORG.length) selDept=ORG.length-1;
-  if(selDept<-1) selDept=-1;
+  if(selDept<-2 || (selDept===-2 && !PUB.length)) selDept=-1;   // -2 = 공용 번호
   const prevRl=list.querySelector('.side .rail-list');
   const keep=prevRl?prevRl.scrollTop:0;             // 다시 그려도 부서 목록 스크롤 유지
 
@@ -865,7 +969,12 @@ function renderSidebar(){
     <button class="ri home ${selDept===-1?'on':''}" data-di="-1">
       <span class="hstar">★</span>
       <span class="rn">즐겨찾기 · 최근</span>
-    </button>`+ORG.map((d,i)=>`
+    </button>`+(PUB.length?`
+    <button class="ri home ${selDept===-2?'on':''}" data-di="-2">
+      <span class="hstar" style="color:var(--accent)">☎</span>
+      <span class="rn">공용 번호</span>
+      <span class="rc">${PUB.reduce((a,g)=>a+g.items.filter(it=>it.tel).length,0)}</span>
+    </button>`:'')+ORG.map((d,i)=>`
     <button class="ri ${i===selDept?'on':''}" data-di="${i}">
       <span class="dot" style="--av:${colorFor(d.dept||'?')}"></span>
       <span class="rn">${esc(d.dept)}</span>
@@ -878,7 +987,9 @@ function renderSidebar(){
       <nav class="rail-list">${rail}</nav>
       <div class="panel">${d ? `
         <div class="panel-head"><span class="ph-name">${esc(d.dept)}</span><span class="ph-cnt">${d.members.length}명</span></div>
-        ${sidebarMembers(d)}` : homeHTML()}
+        ${sidebarMembers(d)}` : selDept===-2 ? `
+        <div class="panel-head"><span class="ph-name">공용 번호</span></div>
+        <div class="pubwrap">${pubHTML('')}</div>` : homeHTML()}
       </div>
     </div>`;
 
@@ -1385,6 +1496,20 @@ document.getElementById('dDelete').onclick=()=>{
   ORG.splice(dEditRef,1); save(); closeDept(); render();
 };
 
+// ---------- 공용 번호 묶음 편집 ----------
+document.getElementById('pCancel').onclick=closePub;
+document.getElementById('pMask').addEventListener('click',e=>{ if(e.target.id==='pMask') closePub(); });
+document.getElementById('pSave').onclick=()=>{
+  const g=cleanPub([{title:document.getElementById('pName').value, items:parsePubText(document.getElementById('pText').value)}])[0];
+  if(!g){ document.getElementById('pName').focus(); return; }
+  if(PUB[pEditRef]) PUB[pEditRef]=g; else PUB.push(g);
+  PUB=cleanPub(PUB); savePub(); closePub(); render();
+};
+document.getElementById('pDelete').onclick=()=>{
+  if(!PUB[pEditRef] || !confirm(`"${PUB[pEditRef].title}" 묶음을 지울까요?`)) return;
+  PUB.splice(pEditRef,1); savePub(); closePub(); render();
+};
+
 // ---------- 편집 모드 토글 ----------
 const editToggle=document.getElementById('editToggle');
 const addDeptBtn=document.getElementById('addDept');
@@ -1463,8 +1588,16 @@ function cleanPrint(p){
   const byDepth=(o,f)=>{ const r={}; if(o && typeof o==='object') for(let d=0; d<10; d++){ const v=f(o[d]); if(v!==undefined) r[d]=v; } return Object.keys(r).length ? r : undefined; };
   put('rowFont', byDepth(m.rowFont, v=>num(v,.2,5)));
   put('rowColor', byDepth(m.rowColor, hex));
+  // 메모 자리 {x,y: 용지 안쪽에 대한 비율, c: 단 수}
+  const pos=v=>{ if(!v || typeof v!=='object') return undefined; const o={}, x=num(v.x,0,1), y=num(v.y,0,1), c=num(v.c,1,4);
+    if(x!==undefined && y!==undefined){ o.x=x; o.y=y; } if(c!==undefined && Math.round(c)>1) o.c=Math.round(c);
+    return Object.keys(o).length ? o : undefined; };
   const footer=(Array.isArray(p.footer) ? p.footer : []).slice(0,20).filter(b=>b && typeof b==='object')
-    .map(b=>({title:str(b.title,200), text:str(b.text,4000)}));
+    .map(b=>Object.assign({title:str(b.title,200), text:str(b.text,4000)}, pos(b.pos) ? {pos:pos(b.pos)} : {}));
+  // 공용 번호 메모의 자리(묶음 이름별)
+  if(m.memoPos && typeof m.memoPos==='object'){ const mp={};
+    Object.keys(m.memoPos).slice(0,40).forEach(k=>{ const v=pos(m.memoPos[k]); if(v && k!=='__proto__' && k.length<=90) mp[k]=v; });
+    if(Object.keys(mp).length) out.memoPos=mp; }
   return {meta:out, footer};
 }
 function printSettings(){
@@ -1482,7 +1615,7 @@ function applyPrint(p){
 function shareData(){
   const print=printSettings();
   try{ localStorage.setItem(PRINT_SENT_KEY, JSON.stringify(print)); }catch(e){}
-  return {company:COMPANY, org:backupOrg(), ...(print ? {print} : {})};
+  return {company:COMPANY, org:backupOrg(), pub:PUB, ...(print ? {print} : {})};
 }
 // 원본 PC: 기구표 화면에서 설정을 바꿨으면 한 번 다시 보낸다(이 화면이 열릴 때, 다른 창에서 바뀔 때)
 function sharePrintCheck(){
@@ -1514,6 +1647,7 @@ document.getElementById('exportBtn').onclick=()=>{
     company:COMPANY,
     ...(backupSource() ? {source:backupSource()} : {}),
     org:backupOrg(),
+    ...(PUB.length ? {pub:PUB} : {}),                     // 공용 번호 묶음
     ...(printSettings() ? {print:printSettings()} : {})   // 기구표 설정(용지·글씨·제목·메모)
   };
   const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
@@ -1615,6 +1749,7 @@ importFile.onchange=e=>{
 
       ORG = org;
       if(data && !Array.isArray(data) && data.print) applyPrint(data.print);   // 기구표 설정도 함께 복원
+      if(data && !Array.isArray(data) && Array.isArray(data.pub)){ PUB=cleanPub(data.pub); savePub(); }   // 공용 번호(없는 옛 백업이면 그대로 둠)
       if(company){ COMPANY=String(company).trim(); saveName(); applyName(); }
 
       save(); openState={}; render();
@@ -1631,6 +1766,7 @@ resetBtn.onclick=()=>{
   if(!confirm('모든 변경을 지우고 초기 샘플 데이터로 되돌릴까요?')) return;
   ORG=JSON.parse(JSON.stringify(DEFAULT_ORG)); save();
   COMPANY=DEFAULT_NAME; saveName(); applyName();
+  PUB=[]; savePub();
   openState={}; render();
 };
 
@@ -1674,6 +1810,7 @@ function shareApply(b){
   shareApplying=true;
   try{
     ORG=org; if(company) COMPANY=String(company).trim().slice(0,60);
+    PUB=cleanPub(b.pub); savePub();
     save(); saveName(); applyName();
     localStorage.setItem(SHARED_KEY, JSON.stringify({host:(SH.view&&SH.view.hostName)||'원본 PC', ver:b.ver}));
     if(b.print) applyPrint(b.print);
@@ -1692,6 +1829,7 @@ function shareWipe(why){
       let org=null; try{ org=pre && parseBackup({company:pre.company, org:pre.org}); }catch(e){}
       ORG = org ? org.org : JSON.parse(JSON.stringify(DEFAULT_ORG));
       COMPANY = (pre && pre.company) || DEFAULT_NAME;
+      PUB=cleanPub(pre && pre.pub); savePub();
       save(); saveName(); applyName();
       // 기구표 설정도 잇기 전 것으로(없었으면 지워 기본 모양으로)
       let pp=null; try{ pp=JSON.parse(localStorage.getItem(PREJOIN_PRINT_KEY)||'null'); }catch(e){}
@@ -1796,7 +1934,7 @@ sBody.addEventListener('click',async e=>{
     }else if(act==='claim'){
       if(!confirm('이으면 이 PC의 조직도가 원본 PC의 것으로 바뀌고, 이 PC에서는 고칠 수 없게 됩니다. 이을까요?')) return;
       if(!localStorage.getItem(PREJOIN_KEY)){
-        localStorage.setItem(PREJOIN_KEY, JSON.stringify({company:COMPANY, org:backupOrg()}));
+        localStorage.setItem(PREJOIN_KEY, JSON.stringify({company:COMPANY, org:backupOrg(), pub:PUB}));
         localStorage.setItem(PREJOIN_PRINT_KEY, JSON.stringify(printSettings()));   // 잇기 전 기구표 설정(끊기면 되돌림)
       }
       SH.agent=new SH.mod.ShareAgent({apply:shareApply, wipe:shareWipe, onChange:shareOnChange});

@@ -284,7 +284,7 @@ export class ShareHost extends Base {
       Promise.resolve().then(() => {
         if (!this.wsOk || !ver) throw new Error("연결 안 됨");
         const data = this.h.getData();
-        const bytes = TE.encode(JSON.stringify(Object.assign({ k: KIND, ver, at: Date.now(), company: data.company, org: data.org }, data.print ? { print: data.print } : {})));
+        const bytes = TE.encode(JSON.stringify(Object.assign({ k: KIND, ver, at: Date.now(), company: data.company, org: data.org, pub: Array.isArray(data.pub) ? data.pub : [] }, data.print ? { print: data.print } : {})));
         if (bytes.length > MAX_BYTES) { this.error = "조직도가 너무 큽니다(묶음 2MB 초과)"; throw new Error(this.error); }
         return this.sendItem(id, bytes);
       }).then(() => {
@@ -475,7 +475,7 @@ export class ShareAgent extends Base {
       if (!b || b.k !== KIND || !Number.isSafeInteger(b.ver) || b.ver < 1 || typeof b.company !== "string" || !Array.isArray(b.org)) { this.sendRaw({ t: "reject", item: m.item, why: "kind" }); return; }
       // 지금보다 오래된 판은 받지 않는다(녹화된 옛 묶음을 다시 흘려 옛 조직도로 되돌리는 것 방지)
       if (b.ver < this.ver) { this.sendRaw({ t: "reject", item: m.item, why: "old" }); return; }
-      try { await this.h.apply({ company: b.company, org: b.org, ver: b.ver, print: (b.print && typeof b.print === "object") ? b.print : null }); } catch { this.sendRaw({ t: "reject", item: m.item, why: "apply" }); return; }
+      try { await this.h.apply({ company: b.company, org: b.org, ver: b.ver, pub: Array.isArray(b.pub) ? b.pub : [], print: (b.print && typeof b.print === "object") ? b.print : null }); } catch { this.sendRaw({ t: "reject", item: m.item, why: "apply" }); return; }
       this.ver = b.ver; await RZ.kv.set("ver", b.ver);
       this.sendRaw({ t: "received", item: m.item });
       this.emit();

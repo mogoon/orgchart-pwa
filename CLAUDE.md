@@ -9,7 +9,7 @@
 ## Tech Stack
 
 - 단일 HTML + 인라인 JS/CSS (`index.html`)
-- PWA (서비스워커 `service-worker.js`, 캐시명 `grooveplay-org-v47`)
+- PWA (서비스워커 `service-worker.js`, 캐시명 `grooveplay-org-v48`)
 - 외부: cdn.jsdelivr.net (폰트/라이브러리) — 서비스워커가 이 오리진만 추가로 캐시
 - 백업/복원 형식: JSON (외부 라이브러리 불필요)
 
@@ -49,3 +49,5 @@ python3 -m http.server 8000    # 로컬 확인 (SW 때문에 localhost/HTTPS 필
 - `print.html`의 위쪽 세 줄(맨 위·차장·담당관, 깊이 0~2)은 칸이 이름 길이만큼 옆으로 넓어지고(`.card.wide`, 부서명 줄바꿈 없음) 글씨도 위일수록 크다(`ROW_FONT_DEF` — 사용자가 "선택 가±"로 정한 `meta.rowFont`가 우선).
 - `print.html`의 상하 배치는 맨 위 칸 아래에 단 묶음 노드(`row:true`, 칸 없음)를 끼운다. 깊이를 세는 코드(`depthOf`)는 이 노드를 건너뛴다.
 - PC 공유(`share.js` + `index.html`의 `shareInit`~): hipass(`../hipass/src/share.js`)와 같은 구조. 원본 PC(수신함 주인)가 고칠 때마다 판(`ver`)을 올려 조직도 묶음(`directory.org/1` = 기관명 + `backupOrg()`)을 이은 PC에 보내고, 받는 PC는 `parseBackup` 검사를 거쳐 통째로 바꾼다(읽기 전용 — 편집·복원 막음, `grooveplay_shared_v1`). 끊기면 받은 것을 지우고 잇기 전 조직도(`grooveplay_prejoin_v1`)로 되돌린다. 받는 PC 수는 원본 PC가 정한다(1~60, 운영 중계 상한 61과 `MAX_PCS`를 함께 고칠 것 — 500대용 중계는 rezber에 만들어 두었으나 운영 배포 보류 중이며, 배포 전에 `MAX_PCS`를 올리면 안 된다). 받는 PC가 많을 때 중계에 한꺼번에 몰리지 않게 한 장치(열쇠 교체 알림의 봉투를 바로 열기, 거절(429) 뒤 흩어서 다시 묻기, 승인 대기 간격 흩기)를 없애지 말 것. 받는 PC는 백업(JSON) 내보내기도 막는다. 기구표 화면(`print.html`)에는 파일을 꺼내거나 넣는 길이 없다(받는 PC에서 칸·용지를 고쳐도 그 PC 화면뿐이고 다음 판이 오면 원본대로 돌아간다). 원본 PC의 백업에는 출처 `source`(`{pc, code, ver}`)가 들어가고 복원 때 보여 준다(참고용 — 증거 아님). 단추는 앱드이소 독(Electron UA) + 넓은 화면에서만 보인다 — 화면에서 가리는 것이지 인증이 아니며, 실제 관문은 원본 PC의 사람 확인(이름 + 확인코드)이다. 이 확인 단계를 없애지 말 것. 즐겨찾기·최근 조회는 공유하지 않는다. 열쇠·기기 정보는 IndexedDB `directory-rz`.
+- 공용 번호(`grooveplay_pub_v1`, `[{title, items:[{name, tel}]}]`)는 사람이 아니라 방·기관에 붙은 번호 묶음(행정전화·팩스·파견자 등)이다. 연락처 화면 편집 모드에서 묶음마다 글 상자로 넣고(한 줄 = 이름 + 번호, `parsePubText`), 넓은 화면은 좌측 "공용 번호", 좁은 화면은 부서 목록 아래에 보이며 검색에도 걸린다. 백업 JSON의 `pub`, PC 공유 묶음의 `pub`에 실리고 밖에서 온 값은 `cleanPub`으로 거른다(받는 PC는 끊기면 잇기 전 것으로).
+- `print.html`의 메모는 두 가지를 함께 그린다(`memoData`): 공용 번호 묶음(여기서는 못 고침)과 이 화면에서 쓰는 글 상자(`state.footer`, "＋ 메모"). 선 그림에서는 `#foot`가 `#fit` 밖에서 용지 위에 떠 있어 기구표 맞춤에 끼지 않고, `placeMemos()`가 칸·머리말과 겹치지 않는 자리를 아래 왼쪽부터 찾아 앉힌다. 끌어 옮긴 자리와 단 수는 `footer[i].pos` / `meta.memoPos["p:"+묶음 이름]`(`{x, y: 용지 안쪽에 대한 비율, c: 단 수}`)에 두며 `cleanPrint`도 이 꼴을 안다. 겹치면 빨간 테두리(`.ovl`, 화면에서만). 상자형·명단형에서는 메모가 그림 맨 끝(`.amemo`)에 흘러 들어가 글씨가 함께 맞춰진다.
