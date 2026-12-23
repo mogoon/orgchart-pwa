@@ -9,7 +9,7 @@
 ## Tech Stack
 
 - 단일 HTML + 인라인 JS/CSS (`index.html`)
-- PWA (서비스워커 `service-worker.js`, 캐시명 `grooveplay-org-v53`)
+- PWA (서비스워커 `service-worker.js`, 캐시명 `grooveplay-org-v54`)
 - 외부: cdn.jsdelivr.net (폰트/라이브러리) — 서비스워커가 이 오리진만 추가로 캐시
 - 백업/복원 형식: JSON (외부 라이브러리 불필요)
 
@@ -40,7 +40,7 @@ python3 -m http.server 8000    # 로컬 확인 (SW 때문에 localhost/HTTPS 필
 - `print.html`은 열 때마다 `localStorage`의 연락처 데이터(`grooveplay_org_v2`, `grooveplay_company_v1`)로 기구표 구조를 새로 만든다(`fromDirectory`). 용지·글자 크기·색·메모(meta, footer)만 `orgchart:v3`에서 이어받는다. 책임자는 멤버의 `lead`(boolean, 없으면 직급 접미 `HEAD_RANK`로 추정), 부서 배치는 부서의 `chart`(`''`=자동/`normal`/`exec`/`flat`/`hide`)와 `floor`, 상위 직함 `under`(기관장단의 직함 문자열, 예: `제1사무차장`)를 따른다. 팀 펼침 부서는 팀별 소속 `teamUnder`(`{팀명: 직함}`)가 부서의 `under`보다 우선한다. 소속의 기본값은 부서 순서로 정해진다: 한 사람뿐이거나 책임자만 있는 부서(지휘부)가 직함 칸이 되고 뒤따르는 부서가 그 밑에 든다. `under`/`teamUnder`는 예외만 저장하며 `-`는 맨 위 칸 직속. 같은 규칙이 `index.html`의 `chartPlan()`과 `print.html`의 `fromDirectory()`에 각각 있으니 함께 고칠 것. 이 필드들은 `index.html`의 편집 창에서 입력하고 백업 JSON에도 포함된다.
 - 서비스워커는 페이지(HTML)를 네트워크 우선으로, 아이콘 등 나머지는 캐시 우선으로 준다. HTML 수정은 새로고침 한 번에 반영되지만, 오프라인용 캐시를 갈아 주려면 `CACHE` 버전도 함께 올릴 것.
 - 즐겨찾기(`grooveplay_fav_v1`)와 최근 조회(`grooveplay_recent_v1`, 최대 12명)는 `이름|전화숫자` 열쇠 배열로 이 브라우저에만 저장한다. 백업 JSON에는 넣지 않는다. 기구표(`print.html`)는 "즐겨찾기 표시" 단추를 켰을 때만 그 사람 칸에 ★를 얹는다(세 모양 모두, `fromDirectory`의 `mark` → 노드 `fav` → `body.showfav`). 켜짐 여부는 `grooveplay_printfav_v1`로 이 PC에만 두고 백업·공유에 싣지 않으며 기본은 꺼짐 — 남에게 돌리는 기구표에 개인 표시가 찍히지 않게. 즐겨찾기가 없으면 단추도 안 보인다. 넓은 화면은 좌측 맨 위 "즐겨찾기 · 최근"(첫 화면), 좁은 화면은 부서 목록 위에 보인다.
-- 멤버의 `seomu`는 서무 표시: `true` = 팀서무, `"gwa"` = 과서무(국서무도 같은 것으로 본다 — 2026-12-23 사용자 확인, 옛 `"guk"`은 과서무로 읽음). 없으면 저장하지 않는다. 연락처 카드에 딱지가 붙고, 기구표에서는 그 사람 칸의 내용 배경이 팀서무 노랑(`tint2:"y"`)·과서무 분홍(`"p"`)이 되며 머리말 왼쪽에 범례가 생긴다. 백업 JSON에 포함.
+- 멤버의 `seomu`는 서무 표시: `true` = 팀서무, `"gwa"` = 과서무(국서무도 같은 것으로 본다 — 2026-12-23 사용자 확인, 옛 `"guk"`은 과서무로 읽음). 없으면 저장하지 않는다. 연락처 카드에 딱지가 붙고, 기구표에서는 그 사람 칸의 내용 배경이 팀서무 노랑(`tint2:"y"`)·과서무 분홍(`"p"`)이 되며 머리말 왼쪽에 범례가 생긴다. 기구표 화면의 "서무 표시 켬/끔" 단추(`meta.seomuShow`가 `off`면 `body.noseomu`)로 색과 범례를 감출 수 있다. 백업 JSON에 포함.
 - 맨 위 "부서 N"은 지휘부 칸(`isChiefDept`)을 빼고 센다. 부서의 `nocount`(boolean, 기본과 다를 때만 저장)로 예외를 둔다. 백업 JSON에 포함.
 - 기구표 설정(`orgchart:v3`의 `meta`·`footer` — 용지·글씨·제목·날짜·주소·메모·배치)은 연락처 백업 JSON의 `print`와 PC 공유 묶음의 `print`에 실린다(`index.html`의 `printSettings`/`cleanPrint`/`applyPrint`). 밖에서 온 값은 `cleanPrint`가 아는 항목만 정해진 꼴로 받으니 `meta`에 항목을 더하면 여기에도 더할 것. `print.html`의 저장하기·불러오기·JSON 내보내기는 없앴다(연락처 백업과 헷갈리고, 불러와도 다음에 열면 덮어써졌음). 원본 PC가 기구표 화면에서 설정을 바꾸면 연락처 화면이 다시 열릴 때 한 번 더 보낸다(`sharePrintCheck`). 받는 PC는 끊기면 잇기 전 설정(`grooveplay_prejoin_print_v1`)으로 되돌린다.
 - `print.html`의 모양은 세 가지(`meta.view`: `tree` 선 그림 = 기본 / `box` 상자형 / `list` 명단형, 툴바 "모양" 단추 — 다시 열지 않고 바로 바꾼다. 다만 선 그림의 단 나눔을 아직 재지 않았을 때(`treeReady`가 거짓)만 다시 연다). 상자형·명단형은 같은 `state.nodes`를 `altModel()`로 읽어 선 없이 그리고(이름 있는 칸·빈 칸·단 묶음 = 묶음, 나머지 = 사람), 축소 대신 `fitAlt()`가 용지에 들어가는 가장 큰 글씨를 찾는다(상자형은 영역 폭도 다시 나눔, 명단형은 단 수 2~10을 재 봄). 이 두 모양은 보기·인쇄 전용이라 듣지 않는 단추(둘째 줄에서 "글씨 색"·"전화번호 색"(`.alt-ok`)만 빼고 전부·도움말·상하 배치·직속 선)는 `body.altview`로 숨기고 안내 줄(`.altnote`)을 보인다 — 선 그림 전용 단추를 더하면 여기서도 숨길 것. 머리말(제목·날짜·범례)은 어느 모양이든 종이에서 같은 크기다(선 그림은 줄어든 만큼 `--hk`로 키움). `fitAlt()`는 같은 그림·용지면 다시 재지 않는다(`chartEl.dataset.fit`). 색은 세 모양이 함께 쓴다: 줄별 글씨 색 `meta.rowColor[깊이]`(상자형·명단형은 이름을 누르면 그 깊이 전체가 골라짐 — `data-d`, `altSelect`; 묶음의 책임자는 그 묶음 깊이, 밑 사람은 모두 +1), 전화번호 색 `meta.phColor`·굵게 `meta.phBold`(`body.phbold`, 메모의 번호 포함), 제목·날짜·메모 색. 크기는 자동 맞춤이라 두지 않는다.

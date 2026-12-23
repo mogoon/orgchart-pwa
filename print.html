@@ -289,6 +289,10 @@
   .card.tint2-r .body{background:var(--tint-rose);}
   .card.tint2-y .body{background:#fff2a8;}
   .card.tint2-p .body{background:#ffd3dd;}
+  /* 서무 표시 끔(meta.seomuShow="off"): 서무 배경색과 범례를 감춘다 */
+  body.noseomu .card.tint2-y .body, body.noseomu .card.tint2-p .body{background:none;}
+  body.noseomu .p1.s-y, body.noseomu .p1.s-p, body.noseomu .or.s-y, body.noseomu .or.s-p{background:transparent !important;}
+  body.noseomu .doc-header .legend{display:none;}
   .doc-header .legend{position:absolute; left:0; top:4px; display:flex; gap:8px; font-size:calc(12px*var(--info-fs,1)*var(--hk,1)); color:var(--ink);}
   .doc-header .legend span{display:inline-flex; align-items:center; gap:3px;}
   .doc-header .legend i{display:inline-block; width:1.6em; height:1em; border:1px solid #2b333d;}
@@ -422,6 +426,7 @@
       <button class="tb" id="btnStack" title="차장별 묶음을 옆으로 나란히 ↔ 위아래로 쌓기" style="display:none">⇵ 상하 배치</button>
       <button class="tb" id="btnDirect" title="차장 밑이 아닌 직속 부서(예: 상임위)와 맨 위 칸을 잇는 선을 두거나 없애기" style="display:none">│ 직속 선 있음</button>
       <button class="tb" id="btnFav" title="연락처에서 ☆로 즐겨찾기한 사람 이름 옆에 ★ 표시 — 이 PC에서만 보이는 표시라 기본은 꺼져 있어요" style="display:none">☆ 즐겨찾기 표시</button>
+      <button class="tb" id="btnSeomu" title="팀서무(노랑)·과서무(분홍) 배경색과 범례를 보이거나 감춥니다" style="display:none">서무 표시 켬</button>
       <button class="tb" id="btnPub" title="연락처 화면의 '공용 번호' 묶음을 기구표에 메모로 넣거나 뺍니다" style="display:none">☎ 공용 번호 넣음</button>
       <button class="tb" id="btnMemo" title="용지에 짧은 안내 글 상자를 더합니다. 전화번호 목록은 연락처 화면의 '공용 번호'에 넣으면 메모로 따라옵니다">＋ 메모</button>
     </div>
@@ -1501,6 +1506,11 @@ document.getElementById("btnPhBold").addEventListener("click", ()=>{
   if(state.meta.phBold==="on") delete state.meta.phBold; else state.meta.phBold="on";
   delete chartEl.dataset.fit; render(); if(!isAlt()){ fitContent(); if(selId) selectNode(selId); } save();
 });
+// 서무 표시 켜기/끄기(서무가 있을 때만 단추가 보인다). 색만 바뀌므로 다시 맞출 것은 없다
+document.getElementById("btnSeomu").addEventListener("click", ()=>{
+  if(state.meta.seomuShow==="off") delete state.meta.seomuShow; else state.meta.seomuShow="off";
+  applyMetaFonts(); save();
+});
 // 공용 번호 넣기/빼기(공용 번호가 있을 때만 단추가 보인다)
 function showPubBtn(){ const b=document.getElementById("btnPub"); if(!b) return;
   b.style.display=pubMemos().length ? "" : "none"; b.textContent=state.meta.pubMemo==="off" ? "☎ 공용 번호 뺌" : "☎ 공용 번호 넣음"; }
@@ -1519,6 +1529,9 @@ function applyMetaFonts(){
   f.style.setProperty("--info-fs",  state.meta.infoFont||1);
   f.style.setProperty("--foot-fs",  state.meta.footFont||1);
   showPubBtn();
+  { const b=document.getElementById("btnSeomu"), off=state.meta.seomuShow==="off";
+    document.body.classList.toggle("noseomu",off);
+    if(b){ b.style.display=Object.values(state.nodes).some(n=>n && (n.tint2==="y"||n.tint2==="p")) ? "" : "none"; b.textContent=off?"서무 표시 끔":"서무 표시 켬"; } }
   { const on=state.meta.phBold==="on"; document.body.classList.toggle("phbold",on); document.getElementById("btnPhBold")?.classList.toggle("on",on); }
   // 전화번호 색: 지정 시 전역 override(모든 전화), 미지정이면 행/영역 색(--card-sec)을 따름
   const pc = state.meta.phColor==="ink" ? "#1f2933" : state.meta.phColor; // 구버전 "ink" 호환
