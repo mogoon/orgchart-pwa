@@ -9,7 +9,7 @@
 ## Tech Stack
 
 - 단일 HTML + 인라인 JS/CSS (`index.html`)
-- PWA (서비스워커 `service-worker.js`, 캐시명 `grooveplay-org-v38`)
+- PWA (서비스워커 `service-worker.js`, 캐시명 `grooveplay-org-v39`)
 - 외부: cdn.jsdelivr.net (폰트/라이브러리) — 서비스워커가 이 오리진만 추가로 캐시
 - 백업/복원 형식: JSON (외부 라이브러리 불필요)
 
@@ -40,9 +40,9 @@ python3 -m http.server 8000    # 로컬 확인 (SW 때문에 localhost/HTTPS 필
 - `print.html`은 열 때마다 `localStorage`의 연락처 데이터(`grooveplay_org_v2`, `grooveplay_company_v1`)로 기구표 구조를 새로 만든다(`fromDirectory`). 용지·글자 크기·색·메모(meta, footer)만 `orgchart:v3`에서 이어받는다. 책임자는 멤버의 `lead`(boolean, 없으면 직급 접미 `HEAD_RANK`로 추정), 부서 배치는 부서의 `chart`(`''`=자동/`normal`/`exec`/`flat`/`hide`)와 `floor`, 상위 직함 `under`(기관장단의 직함 문자열, 예: `제1사무차장`)를 따른다. 팀 펼침 부서는 팀별 소속 `teamUnder`(`{팀명: 직함}`)가 부서의 `under`보다 우선한다. 소속의 기본값은 부서 순서로 정해진다: 한 사람뿐이거나 책임자만 있는 부서(지휘부)가 직함 칸이 되고 뒤따르는 부서가 그 밑에 든다. `under`/`teamUnder`는 예외만 저장하며 `-`는 맨 위 칸 직속. 같은 규칙이 `index.html`의 `chartPlan()`과 `print.html`의 `fromDirectory()`에 각각 있으니 함께 고칠 것. 이 필드들은 `index.html`의 편집 창에서 입력하고 백업 JSON에도 포함된다.
 - 서비스워커는 페이지(HTML)를 네트워크 우선으로, 아이콘 등 나머지는 캐시 우선으로 준다. HTML 수정은 새로고침 한 번에 반영되지만, 오프라인용 캐시를 갈아 주려면 `CACHE` 버전도 함께 올릴 것.
 - 즐겨찾기(`grooveplay_fav_v1`)와 최근 조회(`grooveplay_recent_v1`, 최대 12명)는 `이름|전화숫자` 열쇠 배열로 이 브라우저에만 저장한다. 백업 JSON에는 넣지 않는다. 넓은 화면은 좌측 맨 위 "즐겨찾기 · 최근"(첫 화면), 좁은 화면은 부서 목록 위에 보인다.
-- 멤버의 `seomu`(true일 때만 저장)는 서무 표시. 연락처 카드에 "서무" 딱지가 붙고, 기구표에서는 그 사람 칸의 내용 배경(`tint2:"y"`)이 연한 노란색이 된다. 백업 JSON에 포함.
+- 멤버의 `seomu`는 서무 표시: `true` = 팀서무, `"gwa"` = 과서무(국서무도 같은 것으로 본다 — 2026-12-23 사용자 확인, 옛 `"guk"`은 과서무로 읽음). 없으면 저장하지 않는다. 연락처 카드에 딱지가 붙고, 기구표에서는 그 사람 칸의 내용 배경이 팀서무 노랑(`tint2:"y"`)·과서무 분홍(`"p"`)이 되며 머리말 왼쪽에 범례가 생긴다. 백업 JSON에 포함.
 - 맨 위 "부서 N"은 지휘부 칸(`isChiefDept`)을 빼고 센다. 부서의 `nocount`(boolean, 기본과 다를 때만 저장)로 예외를 둔다. 백업 JSON에 포함.
 - `print.html`의 "직속 선 있음/없음" 단추(`meta.directLine`, `orgchart:v3`에만 저장 — 백업·공유에는 없음)는 맨 위 칸 직속 묶음(빈 칸 `ghost`, 예: 상임위)으로 가는 선만 지운다(`noline` → `nl`/`pnl`/`nlrow`/`endtrunk`/`notrunk` 클래스). 가로줄은 맨 위 칸에서 내려오는 지점까지만 남기며 그 길이는 `fixNoLine()`이 잰다.
-- `print.html`의 칸 폭(`--cardw`)은 글씨 크기를 따라간다(`applyCardW`: 11px × `meta.font` × `meta.cardEm`, 기본 5). "칸 좁게/넓게" 단추가 `meta.cardEm`을 바꾼다. 배치는 열 때 여러 경우(좌우, 상하의 모든 단 나눔)를 그려 재 보고 용지에 가장 크게 들어가는 것을 고른다(`init`의 `measure`). 사용자가 상하/좌우를 직접 골랐으면 그 안에서만 고른다.
+- `print.html`의 칸 폭(`--cardw`)은 글씨 크기를 따라간다(`applyCardW`: 11px × `meta.font` × `meta.cardEm`, 기본 4.5 — 휴대폰 번호 한 줄이 들어가는 최소 폭). "칸 좁게/넓게" 단추가 `meta.cardEm`을 바꾼다. 배치는 열 때 여러 경우(좌우, 상하의 모든 단 나눔)를 그려 재 보고 용지에 가장 크게 들어가는 것을 고른다(`init`의 `measure`). 사용자가 상하/좌우를 직접 골랐으면 그 안에서만 고른다.
 - `print.html`의 상하 배치는 맨 위 칸 아래에 단 묶음 노드(`row:true`, 칸 없음)를 끼운다. 깊이를 세는 코드(`depthOf`, `deDepth`, `deFlat`)는 이 노드를 건너뛴다.
 - PC 공유(`share.js` + `index.html`의 `shareInit`~): hipass(`../hipass/src/share.js`)와 같은 구조. 원본 PC(수신함 주인)가 고칠 때마다 판(`ver`)을 올려 조직도 묶음(`directory.org/1` = 기관명 + `backupOrg()`)을 이은 PC에 보내고, 받는 PC는 `parseBackup` 검사를 거쳐 통째로 바꾼다(읽기 전용 — 편집·복원 막음, `grooveplay_shared_v1`). 끊기면 받은 것을 지우고 잇기 전 조직도(`grooveplay_prejoin_v1`)로 되돌린다. 받는 PC 수는 원본 PC가 정한다(1~60, 운영 중계 상한 61과 `MAX_PCS`를 함께 고칠 것 — 500대용 중계는 rezber에 만들어 두었으나 운영 배포 보류 중이며, 배포 전에 `MAX_PCS`를 올리면 안 된다). 받는 PC가 많을 때 중계에 한꺼번에 몰리지 않게 한 장치(열쇠 교체 알림의 봉투를 바로 열기, 거절(429) 뒤 흩어서 다시 묻기, 승인 대기 간격 흩기)를 없애지 말 것. 받는 PC는 백업(JSON) 내보내기도 막는다. 기구표 화면(`print.html`)도 같은 표시(`grooveplay_shared_v1`)를 보고 받는 PC에서는 "파일·데이터" 단추(데이터 입력·새 조직도·불러오기·저장하기)를 숨기고 막으며 인쇄·PDF만 둔다. 원본 PC의 기구표 저장 파일에도 출처가 들어간다(`print.html`이 IndexedDB `directory-rz`를 읽기만 함 — 없는 DB를 만들지 않게 `onupgradeneeded`에서 취소). 원본 PC의 백업에는 출처 `source`(`{pc, code, ver}`)가 들어가고 복원 때 보여 준다(참고용 — 증거 아님). 단추는 앱드이소 독(Electron UA) + 넓은 화면에서만 보인다 — 화면에서 가리는 것이지 인증이 아니며, 실제 관문은 원본 PC의 사람 확인(이름 + 확인코드)이다. 이 확인 단계를 없애지 말 것. 즐겨찾기·최근 조회는 공유하지 않는다. 열쇠·기기 정보는 IndexedDB `directory-rz`.

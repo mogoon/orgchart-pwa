@@ -20,7 +20,7 @@
     --ink:#1f2933;
     --muted:#6b7682;
     --bg:#eef1f5;
-    --cardw:77px;
+    --cardw:69px;
     --panel:#ffffff;
     --accent:#2f6f4e;
     --accent-soft:#e7f1ea;
@@ -145,18 +145,18 @@
   ul.children.s.notrunk::after{display:none;}
 
   /* horizontal (tree) layout */
-  ul.children.h{position:relative; padding-top:18px; display:flex; justify-content:center; align-items:flex-start;}
-  ul.children.h::before{content:''; position:absolute; top:0; left:50%; height:18px; border-left:1px solid var(--line);}
+  ul.children.h{position:relative; padding-top:9px; display:flex; justify-content:center; align-items:flex-start;}
+  ul.children.h::before{content:''; position:absolute; top:0; left:50%; height:9px; border-left:1px solid var(--line);}
   ul.children.h > li{
-    list-style:none; position:relative; padding:18px 2px 0 2px;
+    list-style:none; position:relative; padding:9px 2px 0 2px;
     display:flex; flex-direction:column; align-items:center;
   }
   ul.children.h > li::before, ul.children.h > li::after{
-    content:''; position:absolute; top:0; right:50%; width:50%; height:18px;
+    content:''; position:absolute; top:0; right:50%; width:50%; height:9px;
     border-top:1px solid var(--line);
   }
   ul.children.h > li::after{right:auto; left:50%; border-left:1px solid var(--line);}
-  ul.children.h > li:only-child{padding-top:18px;}
+  ul.children.h > li:only-child{padding-top:9px;}
   ul.children.h > li:only-child::before,
   ul.children.h > li:only-child::after{display:none;}
   ul.children.h > li:only-child{}
@@ -220,14 +220,18 @@
   .card.tint2-b .body{background:var(--tint-blue);}
   .card.tint2-a .body{background:var(--tint-amber);}
   .card.tint2-r .body{background:var(--tint-rose);}
-  .card.tint2-y .body{background:#fff7c2;}
+  .card.tint2-y .body{background:#fff2a8;}
+  .card.tint2-p .body{background:#ffd3dd;}
+  .doc-header .legend{position:absolute; left:0; top:4px; display:flex; gap:8px; font-size:calc(12px*var(--info-fs,1)); color:var(--ink);}
+  .doc-header .legend span{display:inline-flex; align-items:center; gap:3px;}
+  .doc-header .legend i{display:inline-block; width:1.6em; height:1em; border:1px solid #2b333d;}
   .card .meta{display:flex; justify-content:space-between; font-size:.72em; color:var(--card-sec,#333d47); min-height:0; line-height:1.1;}
   .card .meta .cnt:empty, .card .meta .flr:empty{min-width:8px;}
   .card .dept{font-weight:700; text-align:center; font-size:1em; letter-spacing:-.3px; word-break:keep-all; overflow-wrap:break-word; color:var(--card-pri,#1f2933);}
   .card .body{padding:1px 1px; text-align:center;}
   .card .ti{display:block; color:var(--card-sec,#333d47); font-size:.66em; line-height:1.1; word-break:keep-all;}
   .card .nm{display:block; font-weight:800; font-size:1.18em; letter-spacing:.5px; line-height:1.12; word-break:keep-all; color:var(--card-pri,#0f1720);}
-  .card .ph{display:block; color:var(--ph-color, var(--card-sec,#333d47)); font-size:.76em; font-variant-numeric:tabular-nums; line-height:1.15; word-break:break-all; white-space:pre-line;}
+  .card .ph{display:block; color:var(--ph-color, var(--card-sec,#333d47)); font-size:.74em; font-variant-numeric:tabular-nums; line-height:1.08; word-break:break-all; white-space:pre-line;}
   /* optional photo (headshot) inside a card */
   .card .photo{text-align:center; margin:1px 0 3px;}
   .card .photo .pf{position:relative; display:inline-block; line-height:0;}
@@ -1033,13 +1037,14 @@ function esc(s){ return (s==null?"":String(s))
   .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
   .replace(/"/g,"&quot;"); }
 // only allow known tint keys / hex colors — blocks attribute/style injection from imported JSON
-const TINTS = ["g","b","a","r","y","n"];   // y = 서무(연한 노랑), 연락처의 서무 표시에서만 쓴다
+const TINTS = ["g","b","a","r","y","p","n"];   // y = 팀서무(노랑), p = 과서무·국서무(분홍) — 연락처의 서무 표시에서만 쓴다
+const seomuTint=m=> !m.seomu ? "" : (m.seomu==="gwa"||m.seomu==="guk" ? "p" : "y");
 function safeTint(t){ return TINTS.includes(t) ? t : "n"; }
 function safeHex(c){ return (typeof c==="string" && /^#[0-9a-fA-F]{3,8}$/.test(c)) ? c : ""; }
 
 // base font px for a given tree depth (row): global × row multiplier
 // 칸 폭은 글씨 크기를 따라간다(글씨만 키우면 줄바꿈으로 칸이 길어지므로). meta.cardEm = 기본 글씨 대비 칸 폭
-const CARD_EM_DEF=5, CARD_EM_MIN=4, CARD_EM_MAX=9;
+const CARD_EM_DEF=4.5, CARD_EM_MIN=3.5, CARD_EM_MAX=9;
 function cardEm(){ const v=Number(state.meta.cardEm); return v>=CARD_EM_MIN && v<=CARD_EM_MAX ? v : CARD_EM_DEF; }
 function applyCardW(){ document.documentElement.style.setProperty("--cardw", Math.round(11*(state.meta.font||1)*cardEm())+"px"); }
 function fontFor(depth){
@@ -1154,8 +1159,18 @@ function equalizeRows(){
 
 function alignCls(n){ return n.childAlign==="l" ? "al" : n.childAlign==="r" ? "ar" : ""; }
 
+// 서무 색 범례: 그런 칸이 있을 때만 머리말 왼쪽에 보인다
+function renderLegend(){
+  const h=document.querySelector(".doc-header"); if(!h) return;
+  let el=h.querySelector(".legend");
+  const has=t=>Object.values(state.nodes).some(n=>n && n.tint2===t);
+  const items=[["y","#fff2a8","팀서무"],["p","#ffd3dd","과서무"]].filter(x=>has(x[0]));
+  if(!items.length){ if(el) el.remove(); return; }
+  if(!el){ el=document.createElement("div"); el.className="legend"; h.appendChild(el); }
+  el.innerHTML=items.map(x=>`<span><i style="background:${x[1]}"></i>${x[2]}</span>`).join("");
+}
 function render(){
-  applyCardW();
+  applyCardW(); renderLegend();
   const root = state.nodes[state.rootId];
   chartEl.innerHTML = `<div class="root-wrap ${alignCls(root)}">${cardHTML(root,0)}${childrenHTML(root,0)}</div>`;
   // counts: the (cnt) on cards is rendered with parens; strip parens for editing handled on input
@@ -2386,10 +2401,10 @@ function fromDirectory(saved, stackPref, rowsPref){
 
   const nodes={}; const add=n=>{ nodes[n.id]=n; return n; };
   const person=(parent,m)=>{ const n=add(newNode({parent:parent.id, ti:c(m.rank), nm:c(m.name), ph:phone(m)}));
-    if(m.seomu) n.tint2="y";
+    if(m.seomu) n.tint2=seomuTint(m);
     parent.children.push(n.id); };
   // 책임자를 칸 머리에 올린다. 직급이 칸 이름과 같으면(예: 의사담당관) 중복 표기하지 않음
-  const setHead=(node,m)=>{ node.nm=c(m.name); node.ph=phone(m); if(m.seomu) node.tint2="y";
+  const setHead=(node,m)=>{ node.nm=c(m.name); node.ph=phone(m); if(m.seomu) node.tint2=seomuTint(m);
     const r=c(m.rank); node.ti = (r && r!==node.dept) ? r : ""; };
 
   const root=add(newNode({dept:company, tint:"g", childLayout:"h"}));
@@ -2398,7 +2413,7 @@ function fromDirectory(saved, stackPref, rowsPref){
   const column=(parent,list)=>{
     if(!list.length) return;
     const top=add(newNode({parent:parent.id, ti:c(list[0].rank), nm:c(list[0].name), ph:phone(list[0]), childLayout:"v"}));
-    if(list[0].seomu) top.tint2="y";
+    if(list[0].seomu) top.tint2=seomuTint(list[0]);
     parent.children.push(top.id);
     list.slice(1).forEach(m=>person(top,m));
   };

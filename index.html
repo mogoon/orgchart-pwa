@@ -252,6 +252,7 @@
   .ulist .uc{font-size:11px;font-weight:700;color:var(--sub);flex:none}
   .ulist .ug{font-size:11.5px;font-weight:700;color:var(--sub);padding:8px 4px 0}
   .m .sm{font-size:10.5px;color:#8a6500;background:#fff3bf;padding:1.5px 7px;border-radius:999px;font-weight:700}
+  .m .sm.gwa{color:#9a2d45;background:#ffdbe3}
   .m .ld{font-size:10.5px;color:var(--ok);background:var(--ok-soft);padding:1.5px 7px;border-radius:999px;font-weight:700}
   .sheet-btns{display:flex;gap:8px;margin-top:10px}
   .sheet-btns button{flex:1;padding:14px;border-radius:14px;font-size:15px;font-weight:700;
@@ -396,8 +397,9 @@
     <div class="fld"><label>직급</label><input id="fRank" placeholder="예: 과장"></div>
     <div class="fld"><label class="chk"><input type="checkbox" id="fLead">책임자 (부서장 · 팀장)</label>
       <div class="hint">기구표에서 칸 머리에 올라갑니다. 팀이 비어 있으면 부서장, 팀이 있으면 그 팀의 팀장입니다.</div></div>
-    <div class="fld"><label class="chk"><input type="checkbox" id="fSeomu">서무</label>
-      <div class="hint">기구표 인쇄에서 이름 칸 배경이 연한 노란색으로 표시됩니다.</div></div>
+    <div class="fld"><label>서무</label>
+      <select id="fSeomu"><option value="">아님</option><option value="tim">팀서무</option><option value="gwa">과서무</option></select>
+      <div class="hint">기구표 인쇄에서 이름 칸 배경색으로 표시됩니다(팀서무 노랑 · 과서무 분홍). 국서무는 과서무로 고르세요.</div></div>
     <div class="fld"><label>핸드폰</label><input id="fMobile" placeholder="예: 010-0000-0000" inputmode="tel"></div>
     <div class="fld"><label>내선번호</label><input id="fExt" placeholder="예: 101" inputmode="numeric"></div>
     <div class="fld"><label>담당 업무</label><textarea id="fDuty" placeholder="예: 인사·채용, 근태 관리"></textarea></div>
@@ -547,7 +549,7 @@ function cardHTML(m,opt){
   return `<div class="m${opt.team?' in-team':''}" data-key="${esc(memKey(m))}">
         <div class="av" style="--av:${colorFor(m.name||'?')}">${esc((m.name||'?').slice(-2))}</div>
         <div class="info">
-          <div class="r1"><span class="nm">${esc(m.name)}</span><span class="rk">${esc(m.rank)}</span>${isLead(m)?LEAD_CHIP:''}${m.seomu?SEOMU_CHIP:''}</div>
+          <div class="r1"><span class="nm">${esc(m.name)}</span><span class="rk">${esc(m.rank)}</span>${isLead(m)?LEAD_CHIP:''}${seomuChip(m)}</div>
           ${opt.where?`<div class="wh">${esc(opt.where)}</div>`:''}
           <div class="duty">${esc(m.duty)}</div>
           <div class="tels">${mobChip}${extChip}</div>
@@ -639,7 +641,12 @@ function hl(text,q){ text=text||""; if(!q) return esc(text);
 const HEAD_RANK=/(장|담당관|수석전문위원)$/;
 function isLead(m){ return typeof m.lead==='boolean' ? m.lead : HEAD_RANK.test((m.rank||'').trim()); }
 const LEAD_CHIP='<span class="ld">책임자</span>';
-const SEOMU_CHIP='<span class="sm">서무</span>';
+// 서무: true(옛 값 포함) = 팀서무, 'gwa' = 과서무(국서무도 같은 것으로 본다)
+const seomuKind=m=> !m || !m.seomu ? '' : (m.seomu==='gwa'||m.seomu==='guk' ? 'gwa' : 'tim');
+const seomuStore=k=> k==='guk'||k==='gwa' ? 'gwa' : true;
+const SEOMU_NAME={tim:'팀서무', gwa:'과서무'};
+const seomuChip=m=>{ const k=seomuKind(m); return k ? `<span class="sm ${k}">${SEOMU_NAME[k]}</span>` : ''; };
+const toSeomu=v=>{ const t=String(v==null?'':v).trim().toLowerCase(); return (t==='guk'||t==='gwa'||t.startsWith('국')||t.startsWith('과')) ? 'gwa' : undefined; };
 
 // ---------- 요소 ----------
 const list=document.getElementById('list');
@@ -799,7 +806,7 @@ function render(){
       el.innerHTML=`
         <div class="av" style="--av:${colorFor(m.name||'?')}">${esc((m.name||'?').slice(-2))}</div>
         <div class="info">
-          <div class="r1"><span class="nm">${hl(m.name,query)}</span><span class="rk">${hl(m.rank,query)}</span>${isLead(m)?LEAD_CHIP:''}${m.seomu?SEOMU_CHIP:''}${rowTools}</div>
+          <div class="r1"><span class="nm">${hl(m.name,query)}</span><span class="rk">${hl(m.rank,query)}</span>${isLead(m)?LEAD_CHIP:''}${seomuChip(m)}${rowTools}</div>
           <div class="duty">${hl(m.duty,query)}</div>
           <div class="tels">${mobChip}${extChip}</div>
         </div>${editMode?'':starHTML(m)}`;
@@ -1197,7 +1204,7 @@ function openMemberAdd(di){
   document.getElementById('mDelete').style.display='none';
   fillDeptSelect(di); fillTeamList();
   fTeam.value=fName.value=fRank.value=fMobile.value=fExt.value=fDuty.value='';
-  fLead.checked=false; leadTouched=false; fSeomu.checked=false;
+  fLead.checked=false; leadTouched=false; fSeomu.value='';
   mMask.classList.add('show'); fName.focus();
 }
 function openMemberEdit(di,mi){
@@ -1208,7 +1215,7 @@ function openMemberEdit(di,mi){
   fillDeptSelect(di); fillTeamList();
   fTeam.value=m.team||''; fName.value=m.name||''; fRank.value=m.rank||''; fMobile.value=m.mobile||'';
   fExt.value=m.ext||''; fDuty.value=m.duty||'';
-  fLead.checked=isLead(m); leadTouched=(typeof m.lead==='boolean'); fSeomu.checked=!!m.seomu;
+  fLead.checked=isLead(m); leadTouched=(typeof m.lead==='boolean'); fSeomu.value=seomuKind(m);
   mMask.classList.add('show');
 }
 function closeMember(){ mMask.classList.remove('show'); }
@@ -1220,7 +1227,7 @@ document.getElementById('mSave').onclick=()=>{
   if(!name){ alert('이름을 입력하세요.'); fName.focus(); return; }
   const rec={name, rank:fRank.value.trim(), team:fTeam.value.trim(), mobile:fMobile.value.trim(),
              ext:fExt.value.trim(), duty:fDuty.value.trim(), lead:fLead.checked};
-  if(fSeomu.checked) rec.seomu=true;
+  if(fSeomu.value) rec.seomu = seomuStore(fSeomu.value);
   const targetDi=parseInt(fDept.value,10);
   if(mEditRef){
     if(mEditRef.di===targetDi){
@@ -1440,7 +1447,7 @@ function backupOrg(){
       members:(d.members||[]).map(m=>Object.assign({
         name:m.name||'', rank:m.rank||'', team:m.team||'',
         mobile:m.mobile||'', ext:m.ext||'', duty:m.duty||''
-      }, typeof m.lead==='boolean' ? {lead:m.lead} : {}, m.seomu ? {seomu:true} : {}))
+      }, typeof m.lead==='boolean' ? {lead:m.lead} : {}, m.seomu ? {seomu: seomuStore(m.seomu)} : {}))
     }));
 }
 document.getElementById('exportBtn').onclick=()=>{
@@ -1505,7 +1512,8 @@ function parseBackup(data){
   };
   const toRec=row=>{ const r=toRec0(row); const l=toLead(pick(row,["lead","책임자","부서장","팀장"]));
     if(l!==undefined) r.lead=l;
-    if(toLead(pick(row,["seomu","서무"]))) r.seomu=true;
+    const sv=pick(row,["seomu","서무"]);
+    if(toSeomu(sv)) r.seomu=toSeomu(sv); else if(toLead(sv) || /^(tim|팀|서무)/i.test(String(sv==null?'':sv).trim())) r.seomu=true;
     return r; };
   const toRec0=row=>({
     name:   cell(pick(row,["이름","성명","name","성함"])),
