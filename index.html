@@ -1439,6 +1439,58 @@ function sourceText(data){
   const who=src && typeof src==='object' && cut(src.pc,30) ? `${cut(src.pc,30)} (확인코드 ${cut(src.code,7)})${Number.isSafeInteger(src.ver)?' · '+src.ver+'판':''}` : '';
   return [who && '내보낸 곳: '+who, at && '내보낸 때: '+at].filter(Boolean).join('\n');
 }
+// ---- 기구표 설정(용지·글씨·제목·메모): print.html이 'orgchart:v3'에 둔 것 중 meta·footer만 백업·공유에 싣는다 ----
+const PRINT_KEY='orgchart:v3', PRINT_SENT_KEY='grooveplay_printsent_v1', PREJOIN_PRINT_KEY='grooveplay_prejoin_print_v1';
+// 밖에서 온 값(백업 파일·공유)은 아는 항목만, 정해진 꼴로만 받는다
+function cleanPrint(p){
+  if(!p || typeof p!=='object') return null;
+  const m=(p.meta && typeof p.meta==='object') ? p.meta : {}, out={};
+  const str=(v,n)=>String(v==null?'':v).replace(/[\u0000-\u0008\u000b-\u001f]/g,'').slice(0,n);
+  const num=(v,lo,hi)=>{ const x=Number(v); return Number.isFinite(x) && x>=lo && x<=hi ? x : undefined; };
+  const hex=v=>(typeof v==='string' && /^#[0-9a-fA-F]{3,8}$/.test(v)) ? v : undefined;
+  const put=(k,v)=>{ if(v!==undefined && v!=='') out[k]=v; };
+  ['title','autoTitle','date','addr'].forEach(k=>{ if(typeof m[k]==='string') put(k,str(m[k],200)); });
+  put('orient', ['landscape','portrait'].includes(m.orient) ? m.orient : undefined);
+  put('paper', ['A4','A3'].includes(m.paper) ? m.paper : undefined);
+  put('stack', ['on','off'].includes(m.stack) ? m.stack : undefined);
+  put('directLine', ['on','off'].includes(m.directLine) ? m.directLine : undefined);
+  put('font', num(m.font,.5,3)); put('cardEm', num(m.cardEm,3.5,9));
+  ['titleFont','infoFont','footFont'].forEach(k=>put(k,num(m[k],.2,5)));
+  ['titleColor','infoColor','footColor','phColor'].forEach(k=>put(k,hex(m[k])));
+  const byDepth=(o,f)=>{ const r={}; if(o && typeof o==='object') for(let d=0; d<10; d++){ const v=f(o[d]); if(v!==undefined) r[d]=v; } return Object.keys(r).length ? r : undefined; };
+  put('rowFont', byDepth(m.rowFont, v=>num(v,.2,5)));
+  put('rowColor', byDepth(m.rowColor, hex));
+  const footer=(Array.isArray(p.footer) ? p.footer : []).slice(0,20).filter(b=>b && typeof b==='object')
+    .map(b=>({title:str(b.title,200), text:str(b.text,4000)}));
+  return {meta:out, footer};
+}
+function printSettings(){
+  try{ const st=JSON.parse(localStorage.getItem(PRINT_KEY)||'null'); return st ? cleanPrint(st) : null; }catch(e){ return null; }
+}
+// 기구표 설정을 이 PC에 심는다(칸 구조는 print.html이 열 때 연락처로 새로 만든다)
+function applyPrint(p){
+  const c=cleanPrint(p); if(!c) return;
+  let st=null; try{ st=JSON.parse(localStorage.getItem(PRINT_KEY)||'null'); }catch(e){}
+  if(!st || typeof st!=='object' || !st.nodes || !st.rootId) st={stub:true, rootId:'r', nodes:{r:{id:'r', parent:null, children:[], dept:'', nm:'', ti:'', ph:'', childLayout:'h'}}};   // stub: 칸 없이 설정만 — print.html이 연락처로 새로 그린다
+  st.meta=c.meta; st.footer=c.footer;
+  try{ localStorage.setItem(PRINT_KEY, JSON.stringify(st)); }catch(e){}
+}
+// 공유 묶음: 기관명 + 조직도 + 기구표 설정. 보낸 설정을 적어 두어, 기구표 화면에서 바꾼 뒤 돌아오면 다시 보낸다
+function shareData(){
+  const print=printSettings();
+  try{ localStorage.setItem(PRINT_SENT_KEY, JSON.stringify(print)); }catch(e){}
+  return {company:COMPANY, org:backupOrg(), ...(print ? {print} : {})};
+}
+// 원본 PC: 기구표 화면에서 설정을 바꿨으면 한 번 다시 보낸다(이 화면이 열릴 때, 다른 창에서 바뀔 때)
+function sharePrintCheck(){
+  if(typeof SH!=='object' || !SH.host || !SH.host.group || !printChangedSinceSent()) return;
+  try{ localStorage.setItem(PRINT_SENT_KEY, JSON.stringify(printSettings())); }catch(e){}
+  sharePublishSoon();
+}
+window.addEventListener('storage', e=>{ if(e.key===PRINT_KEY) sharePrintCheck(); });
+function printChangedSinceSent(){
+  try{ return JSON.stringify(printSettings()) !== (localStorage.getItem(PRINT_SENT_KEY)||'null'); }catch(e){ return false; }
+}
 // 백업·공유에 쓰는 조직도 내용(부서·인원과 기구표 설정)
 function backupOrg(){
   return ORG.map(d=>({
@@ -1458,7 +1510,8 @@ document.getElementById('exportBtn').onclick=()=>{
     exportedAt:new Date().toISOString(),
     company:COMPANY,
     ...(backupSource() ? {source:backupSource()} : {}),
-    org:backupOrg()
+    org:backupOrg(),
+    ...(printSettings() ? {print:printSettings()} : {})   // 기구표 설정(용지·글씨·제목·메모)
   };
   const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
   const url=URL.createObjectURL(blob);
@@ -1558,6 +1611,7 @@ importFile.onchange=e=>{
       const {company, org}=parseBackup(data);
 
       ORG = org;
+      if(data && !Array.isArray(data) && data.print) applyPrint(data.print);   // 기구표 설정도 함께 복원
       if(company){ COMPANY=String(company).trim(); saveName(); applyName(); }
 
       save(); openState={}; render();
@@ -1619,6 +1673,7 @@ function shareApply(b){
     ORG=org; if(company) COMPANY=String(company).trim().slice(0,60);
     save(); saveName(); applyName();
     localStorage.setItem(SHARED_KEY, JSON.stringify({host:(SH.view&&SH.view.hostName)||'원본 PC', ver:b.ver}));
+    if(b.print) applyPrint(b.print);
   }finally{ shareApplying=false; }
   if(editMode) editToggle.click();
   openState={}; render(); shareTag();
@@ -1635,9 +1690,13 @@ function shareWipe(why){
       ORG = org ? org.org : JSON.parse(JSON.stringify(DEFAULT_ORG));
       COMPANY = (pre && pre.company) || DEFAULT_NAME;
       save(); saveName(); applyName();
+      // 기구표 설정도 잇기 전 것으로(없었으면 지워 기본 모양으로)
+      let pp=null; try{ pp=JSON.parse(localStorage.getItem(PREJOIN_PRINT_KEY)||'null'); }catch(e){}
+      try{ if(pp) applyPrint(pp); else localStorage.removeItem(PRINT_KEY); }catch(e){}
     }finally{ shareApplying=false; }
     openState={}; render();
   }
+  try{ localStorage.removeItem(PREJOIN_PRINT_KEY); }catch(e){}
   shareTag();
   SH.msg = why ? why+(had?' — 받은 조직도를 지웠습니다.':'') : '';
   renderShare();
@@ -1653,7 +1712,7 @@ async function shareInit(){
       if(!got){ SH.locked=true; renderShare(); return; }
     }
     const role=await SH.mod.savedRole();
-    if(role==='host'){ SH.host=new SH.mod.ShareHost({getData:()=>({company:COMPANY, org:backupOrg()}), onChange:shareOnChange}); await SH.host.load(); }
+    if(role==='host'){ SH.host=new SH.mod.ShareHost({getData:shareData, onChange:shareOnChange}); await SH.host.load(); sharePrintCheck(); }
     else if(role==='agent'){ SH.agent=new SH.mod.ShareAgent({apply:shareApply, wipe:shareWipe, onChange:shareOnChange}); await SH.agent.load(); }
     else if(sharedInfo()) shareWipe('공유 연결 정보가 없습니다');     // 받은 표시만 남은 경우
   }catch(e){ SH.msg='공유 기능을 불러오지 못했습니다: '+(e && e.message || e); }
@@ -1729,11 +1788,14 @@ sBody.addEventListener('click',async e=>{
   SH.busy=true; SH.msg='';
   try{
     if(act==='start'){
-      SH.host=new SH.mod.ShareHost({getData:()=>({company:COMPANY, org:backupOrg()}), onChange:shareOnChange});
+      SH.host=new SH.mod.ShareHost({getData:shareData, onChange:shareOnChange});
       try{ await SH.host.start(val('shHostName'), val('shHostMax')); }catch(err){ SH.host=null; throw err; }
     }else if(act==='claim'){
       if(!confirm('이으면 이 PC의 조직도가 원본 PC의 것으로 바뀌고, 이 PC에서는 고칠 수 없게 됩니다. 이을까요?')) return;
-      if(!localStorage.getItem(PREJOIN_KEY)) localStorage.setItem(PREJOIN_KEY, JSON.stringify({company:COMPANY, org:backupOrg()}));
+      if(!localStorage.getItem(PREJOIN_KEY)){
+        localStorage.setItem(PREJOIN_KEY, JSON.stringify({company:COMPANY, org:backupOrg()}));
+        localStorage.setItem(PREJOIN_PRINT_KEY, JSON.stringify(printSettings()));   // 잇기 전 기구표 설정(끊기면 되돌림)
+      }
       SH.agent=new SH.mod.ShareAgent({apply:shareApply, wipe:shareWipe, onChange:shareOnChange});
       try{ await SH.agent.claim(val('shClaim'), val('shAgentName')); }
       catch(err){ SH.agent=null; SH.view=null; try{ localStorage.removeItem(PREJOIN_KEY); }catch(e2){} throw err; }

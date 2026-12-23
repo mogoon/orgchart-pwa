@@ -28,6 +28,9 @@ const H = await tab(8831), A = await tab(8832), B = await tab(8833);
 console.log("1. 화면");
 ok(await H.ev("getComputedStyle(shareBtn).display!=='none'"), "독 + 넓은 화면에서 [PC 공유] 단추 보임");
 await A.ev("ORG[0].dept='받는1 원래 부서'; save(); render(); 1");
+// 기구표 설정: 원본은 제목·용지·메모(+받으면 안 되는 값), 받는1은 제 것
+await H.ev(`localStorage.setItem('orgchart:v3', JSON.stringify({meta:{title:'가상 기구표',paper:'A3',font:1.2,evil:'x',titleColor:'javascript:1'},footer:[{title:'안내',text:'가상 메모'}],rootId:'r',nodes:{r:{id:'r',children:[]}}})); 1`);
+await A.ev(`localStorage.setItem('orgchart:v3', JSON.stringify({meta:{title:'받는1 원래 제목'},footer:[],rootId:'r',nodes:{r:{id:'r',children:[]}}})); 1`);
 await H.click("#shareBtn");
 ok(await waitFor(() => H.ev("!!document.getElementById('shHostName')")), "처음 화면(원본으로 · 받기)");
 
@@ -56,6 +59,11 @@ await H.click(`[data-act="approve"][data-id="${pc.id}"]`);
 ok(await waitFor(() => A.ev("SH.view.state==='linked' && !!sharedInfo()")), "받는1 이어짐 + 조직도 받음");
 ok((await A.ev("JSON.stringify(backupOrg())")) === (await H.ev("JSON.stringify(backupOrg())")), "받은 조직도가 원본과 같음");
 ok(await A.ev("COMPANY") === await H.ev("COMPANY"), "기관명도 같음");
+const ap = JSON.parse(await A.ev("localStorage.getItem('orgchart:v3')"));
+ok(ap.meta.title === "가상 기구표" && ap.meta.paper === "A3" && ap.meta.font === 1.2 && ap.footer[0].text === "가상 메모", "기구표 설정(제목·용지·글씨·메모)도 받음");
+ok(!("evil" in ap.meta) && !("titleColor" in ap.meta), "모르는 항목·잘못된 색은 받지 않음");
+const bk = JSON.parse(await H.ev("JSON.stringify({p:printSettings()})"));
+ok(bk.p && bk.p.meta.title === "가상 기구표" && bk.p.footer.length === 1, "원본 PC 백업에 실릴 기구표 설정");
 ok(await A.ev("document.getElementById('sharedTag').textContent.includes('총무 PC에서 받음')"), "받은 표시(원본 PC 이름)");
 ok(await H.ev("SH.view.code===null"), "잇기 코드 1회용(거둠)");
 
@@ -107,6 +115,7 @@ console.log("8. 끊기 · 끝내기");
 await H.ev(`SH.host.remove(${JSON.stringify(pc.id)})`);
 ok(await waitFor(() => A.ev("!sharedInfo() && ORG[0].dept==='받는1 원래 부서'")), "끊긴 받는1: 받은 것 지우고 잇기 전 조직도로");
 ok(await A.ev("!document.getElementById('sharedTag')"), "받은 표시 사라짐");
+ok(await A.ev("JSON.parse(localStorage.getItem('orgchart:v3')).meta.title==='받는1 원래 제목'"), "기구표 설정도 잇기 전 것으로");
 await H.ev("ORG[0].dept='끊은 뒤 고침'; save(); 1");
 ok(await waitFor(() => B.ev("ORG[0].dept==='끊은 뒤 고침'")), "남은 받는2는 열쇠 교체 뒤에도 받음");
 ok(await A.ev("ORG[0].dept==='받는1 원래 부서'"), "끊긴 받는1에는 안 감");

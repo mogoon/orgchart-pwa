@@ -364,8 +364,6 @@
       <span class="tb-cap">파일·데이터</span>
       <button class="tb blue" id="btnDataEditor" title="여러 칸을 한 번에 입력하는 데이터 입력기 열기">📝 데이터 입력</button>
       <button class="tb" id="btnNew" title="빈 조직도로 새로 시작">새 조직도</button>
-      <button class="tb" id="btnImport" title="저장한 파일(.json) 불러오기">불러오기</button>
-      <button class="tb" id="btnExport" title="현재 조직도를 파일(.json)로 저장">💾 저장하기</button>
     </div>
 
     <div class="tb-grp">
@@ -383,7 +381,6 @@
       <button class="tb" id="btnPdf" title="PDF 파일로 한 번에 저장 (고해상도 이미지)">⬇ PDF</button>
       <button class="tb primary" id="btnPrint" title="인쇄 / 인쇄창에서 'PDF로 저장' 선택 시 벡터 PDF">🖨 인쇄</button>
     </div>
-    <input type="file" id="fileIn" accept="application/json,.json" hidden>
     <input type="file" id="photoIn" accept="image/*" hidden>
   </div>
 
@@ -514,8 +511,6 @@
       <button class="tb" id="deXlsxOpen" title="양식대로 작성한 엑셀(.xlsx) 또는 CSV 파일 불러오기">📂 엑셀 불러오기</button>
       <input type="file" id="deXlsxFile" accept=".xlsx,.csv" style="display:none">
       <span class="tb-sep"></span>
-      <button class="tb" id="deCopyJson">JSON 복사</button>
-      <button class="tb" id="deExportJson">JSON 내보내기</button>
     </div>
     <div class="de-hint">각 줄: <b>＋</b>는 같은 단계 추가, <b>↳</b>는 한 단계 아래 추가(최대 5단계) · <kbd>Tab</kbd>은 칸 이동만 · 상위 3단계는 부서/직책·인원·층, 4단계부터는 직급·이름·전화만 표시 · 엑셀이 편하면 <b>엑셀 양식 받기</b> → 작성 → <b>엑셀 불러오기</b></div>
     <div class="de-body" id="deBody"></div>
@@ -1646,53 +1641,14 @@ async function load(){
   return null;
 }
 
-/* ---- PC 공유와 맞춤: 받는 PC는 보기·인쇄만(파일로 꺼내기·불러오기 막음), 원본 PC의 저장 파일에는 출처를 남긴다 ---- */
+/* ---- PC 공유와 맞춤: 받는 PC는 보기·인쇄만. 기구표 설정(meta·footer)의 백업·복원·공유는 연락처 화면(index.html)이 맡는다 ---- */
 function isSharedPc(){ try{ const v=JSON.parse(localStorage.getItem("grooveplay_shared_v1")||"null"); return !!(v && typeof v==="object"); }catch(_){ return false; } }
 const SHARED_MSG="공유받은 조직도는 이 PC에서 저장하거나 바꿀 수 없어요. 인쇄·PDF만 됩니다.";
 function sharedBlock(){ if(!isSharedPc()) return false; alert(SHARED_MSG); return true; }
-let shareSource=null;   // 원본 PC일 때만 {pc, code, ver} — 연락처 화면의 백업 출처와 같은 값(참고용, 증거 아님)
-(function loadShareSource(){
-  try{
-    const r=indexedDB.open("directory-rz",1);
-    r.onupgradeneeded=()=>{ try{ r.transaction.abort(); }catch(_){} };   // 공유를 쓴 적 없는 PC에 빈 DB를 만들지 않는다
-    r.onerror=()=>{};
-    r.onsuccess=()=>{
-      const db=r.result;
-      try{
-        const st=db.transaction("kv","readonly").objectStore("kv"), got={};
-        const want=["role","host","device","ver"]; let left=want.length;
-        want.forEach(k=>{ const q=st.get(k); q.onsuccess=()=>{ got[k]=q.result; if(--left===0){
-          const id=got.device && got.device.id;
-          if(got.role==="host" && got.host && got.host.group && /^[0-9a-f]{32}$/.test(id||"")){
-            const c=String(parseInt(id.slice(0,8),16)%1000000).padStart(6,"0");
-            shareSource={pc:String(got.host.name||"").slice(0,30), code:c.slice(0,3)+" "+c.slice(3), ver:Number.isSafeInteger(got.ver)?got.ver:0};
-          }
-          db.close();
-        } }; q.onerror=()=>{ db.close(); }; });
-      }catch(_){ try{ db.close(); }catch(e){} }
-    };
-  }catch(_){}
-})();
-function withSource(o){ const out=Object.assign({}, o); delete out.source; delete out.exportedAt; out.exportedAt=new Date().toISOString(); if(shareSource) out.source=shareSource; return out; }
-function sourceNote(data){
-  const src=data && data.source, cut=(v,n)=>String(v==null?"":v).replace(/[\u0000-\u001f]/g,"").slice(0,n);
-  const at=data && typeof data.exportedAt==="string" && !isNaN(Date.parse(data.exportedAt)) ? new Date(data.exportedAt).toLocaleString("ko-KR") : "";
-  const who=src && typeof src==="object" && cut(src.pc,30) ? `${cut(src.pc,30)} (확인코드 ${cut(src.code,7)})${Number.isSafeInteger(src.ver)?" · "+src.ver+"판":""}` : "";
-  return [who && "내보낸 곳: "+who, at && "내보낸 때: "+at].filter(Boolean).join("\n");
-}
 if(isSharedPc()){
-  const g=document.getElementById("btnExport").closest(".tb-grp"); if(g) g.style.display="none";
+  const g=document.getElementById("btnDataEditor").closest(".tb-grp"); if(g) g.style.display="none";
 }
 
-document.getElementById("btnExport").addEventListener("click",()=>{
-  if(sharedBlock()) return;
-  const blob=new Blob([JSON.stringify(withSource(state),null,2)],{type:"application/json"});
-  const a=document.createElement("a");
-  a.href=URL.createObjectURL(blob);
-  a.download=(state.meta.title||"조직도").replace(/\s+/g,"_")+".json";
-  a.click(); URL.revokeObjectURL(a.href);
-});
-document.getElementById("btnImport").addEventListener("click",()=>{ if(sharedBlock()) return; document.getElementById("fileIn").click(); });
 function isValidState(s){
   return !!(s && typeof s==="object" && s.nodes && typeof s.nodes==="object"
     && s.rootId && s.nodes[s.rootId]);
@@ -1712,29 +1668,6 @@ function remapIds(s){
   s.nodes=out; s.rootId=map[s.rootId]||s.rootId;
   return s;
 }
-document.getElementById("fileIn").addEventListener("change",e=>{
-  const f=e.target.files[0]; if(!f) return;
-  const r=new FileReader();
-  r.onload=()=>{
-    let data;
-    try{ data=JSON.parse(r.result); }
-    catch(err){ alert("올바른 JSON 파일이 아니에요."); return; }
-    if(isSharedPc()){ alert(SHARED_MSG); return; }
-    if(!isValidState(data)){ alert("조직도 데이터 형식이 아니에요. (rootId·nodes 누락)"); return; }
-    const note=sourceNote(data); delete data.source; delete data.exportedAt;
-    if(note) alert("불러온 파일\n"+note);
-    if(!data.meta) data.meta={title:"조직도",orient:"landscape",paper:"A4",font:1.4};
-    if(!data.footer) data.footer=[];
-    remapIds(data);
-    state=data; selId=null;
-    document.getElementById("btnPaper").textContent="📄 "+(state.meta.paper||"A4");
-    document.getElementById("btnOrient").textContent=(state.meta.orient==="portrait")?"⤢ 세로":"⤢ 가로";
-    pageRule(); render(); selectNode(state.rootId);
-    requestAnimationFrame(()=>{ layoutPage(); fitToViewport(); });
-    save();
-  };
-  r.readAsText(f); e.target.value="";
-});
 document.getElementById("btnNew").addEventListener("click",()=>{
   if(sharedBlock()) return;
   if(confirm("새 조직도로 시작할까요? 현재 내용은 사라집니다.")){ state=blankState(); selId=null; render(); save(); }
@@ -2059,18 +1992,6 @@ document.getElementById("deApply").addEventListener("click", ()=>{
   requestAnimationFrame(()=>{ if(typeof layoutPage==="function") layoutPage(); if(typeof fitContent==="function") fitContent(); });
   save(); deCloseFn();
 });
-document.getElementById("deExportJson").addEventListener("click", ()=>{
-  if(sharedBlock()) return;
-  const blob=new Blob([JSON.stringify(withSource(deFullState()),null,2)],{type:"application/json"});
-  const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
-  a.download=(state.meta.title||"조직도").replace(/\s+/g,"_")+"_데이터.json"; a.click(); URL.revokeObjectURL(a.href);
-});
-document.getElementById("deCopyJson").addEventListener("click", async ()=>{
-  if(sharedBlock()) return;
-  try{ await navigator.clipboard.writeText(JSON.stringify(withSource(deFullState()))); alert("JSON을 클립보드에 복사했어요."); }
-  catch(_){ alert("클립보드 복사가 안 돼요. 'JSON 내보내기'를 사용하세요."); }
-});
-
 /* ================= Excel(.xlsx) 양식 내려받기 · 불러오기 ================= */
 /* 외부 라이브러리 없이 동작(오프라인 PWA 유지):
    - 양식 생성: 최소 xlsx(zip STORE + CRC32 + inline string)
@@ -2620,7 +2541,10 @@ function fromDirectory(saved, stackPref, rowsPref){
     }
     delete gen.total; delete gen.stack; delete gen.canStack; delete gen.blocks; delete gen.canNoLine; delete gen.noLine;
   }
-  state = gen || saved || dummyState(true);   // 연락처 데이터가 없으면: 저장된 작업 / 예시
+  // 연락처 데이터가 없으면: 저장된 작업 / 예시. 연락처 화면이 설정만 심어 둔 것(stub)은 칸이 없으니 예시에 설정만 얹는다
+  if(!gen && saved && saved.stub){ const d=dummyState(true); d.meta=Object.assign(d.meta||{}, saved.meta||{}); if(Array.isArray(saved.footer)) d.footer=saved.footer; state=d; }
+  else state = gen || saved || dummyState(true);
+  delete state.stub;
   if(!state.meta) state.meta={title:"조직도",orient:"landscape",paper:"A4"};
   if(state.meta.font==null) state.meta.font=1.4;   // 기본 전체 글씨 140%(4단계)
   if(!state.footer) state.footer=[];
