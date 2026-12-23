@@ -331,7 +331,9 @@
     .rail-list .ri:hover{background:var(--field)}
     .rail-list .ri.on{background:var(--accent-soft)}
     .rail-list .dot{width:9px;height:9px;border-radius:3px;flex:none;background:var(--av)}
-    .rail-list .rn{font-weight:800;font-size:14px;letter-spacing:-.2px}
+    .rail-list .ri{flex:none;box-sizing:border-box;min-width:0}
+    .rail-list .rn{font-weight:800;font-size:14px;letter-spacing:-.2px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .rail-list .rc{flex:none}
     .rail-list .rc{margin-left:auto;font-size:11px;font-weight:700;color:var(--sub);
       background:var(--field);padding:2px 8px;border-radius:999px}
     .rail-list .ri.on .rc{background:var(--surface)}
@@ -895,7 +897,7 @@ function renderSidebar(){
     const off=top.offsetHeight+8;
     rl.style.top=off+'px';
     rl.style.maxHeight=`calc(100vh - ${off+16}px)`;   // 목록이 길면 화면 안에서 따로 스크롤
-    rl.style.overflowY='auto';
+    rl.style.overflowY='auto'; rl.style.overflowX='hidden';   // 세로 스크롤 막대가 생겨도 가로 스크롤은 만들지 않는다
     rl.scrollTop=keep;
   }
 }
@@ -1453,6 +1455,7 @@ function cleanPrint(p){
   put('orient', ['landscape','portrait'].includes(m.orient) ? m.orient : undefined);
   put('paper', ['A4','A3'].includes(m.paper) ? m.paper : undefined);
   put('stack', ['on','off'].includes(m.stack) ? m.stack : undefined);
+  put('view', ['tree','box','list'].includes(m.view) ? m.view : undefined);
   put('directLine', ['on','off'].includes(m.directLine) ? m.directLine : undefined);
   put('font', num(m.font,.5,3)); put('cardEm', num(m.cardEm,3.5,9));
   ['titleFont','infoFont','footFont'].forEach(k=>put(k,num(m[k],.2,5)));

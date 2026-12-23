@@ -104,6 +104,49 @@
   }
   #fit{transform-origin:top center; display:flex; flex-direction:column;}
   .areasel{outline:2px dashed var(--accent); outline-offset:3px; border-radius:4px;}
+  /* ===== 다른 모양(상자형·명단형): 선 없이 한 장을 꽉 채운다. 글씨 크기는 fitAlt()가 용지에 맞춰 찾는다 ===== */
+  .tb.on{background:var(--accent); color:#fff; border-color:var(--accent);}
+  body.altview #btnStack, body.altview #btnDirect, body.altview #btnCardNarrow, body.altview #btnCardWide{display:none !important;}
+  #chart.alt{display:block; padding-top:0; flex:1; min-height:0; overflow:hidden; font-size:8px; line-height:1.1; color:#111; text-align:left;}
+  #chart.alt *{box-sizing:border-box;}
+  .ob{height:100%; display:flex; flex-direction:column;}
+  .ob-chief{align-self:center; border:1.5px solid #111; background:#cfe8d3; padding:.3em 2.2em; text-align:center; margin-bottom:.5em;}
+  .ob-chief .t{font-size:1.15em; font-weight:700;} .ob-chief .n{font-size:1.7em; font-weight:800; letter-spacing:.15em;} .ob-chief .p{font-size:.9em;}
+  .ob-body{flex:1; display:flex; gap:.5em; min-height:0; align-items:stretch;}
+  .ob-body.col{flex-direction:column;}
+  .oz{border:1.5px solid #111; display:flex; flex-direction:column; min-width:0; min-height:0;}
+  .oz > .zh{background:#bfe0c5; border-bottom:1.5px solid #111; padding:.2em .5em; display:flex; gap:.7em; align-items:baseline; justify-content:center; white-space:nowrap;}
+  .oz > .zh .t{font-size:1.25em; font-weight:800;} .oz > .zh .n{font-size:1.45em; font-weight:800; letter-spacing:.1em;} .oz > .zh .p{font-size:.9em;} .oz > .zh .c{font-size:.8em; color:#333;}
+  .oz.direct > .zh{background:#f3dfae;}
+  .zb{flex:1; display:flex; flex-wrap:wrap; gap:.35em; padding:.35em; align-content:flex-start; min-height:0; overflow:hidden;}
+  .od{border:1px solid #111; display:flex; flex-direction:column; min-width:0;}
+  .od > .dh{background:#dfeee1; border-bottom:1px solid #111; padding:.15em .4em; display:flex; gap:.6em; align-items:baseline; white-space:nowrap;}
+  .od > .dh .t{font-size:1.05em; font-weight:800;} .od > .dh .n{font-size:1.2em; font-weight:800; letter-spacing:.08em;} .od > .dh .p{font-size:.8em;} .od > .dh .c{font-size:.75em; color:#333; margin-left:auto;}
+  .od > .db{display:flex; flex-direction:column;}
+  .od > .db > .od{border-width:1px 0 0 0;}
+  .otm{display:flex; border-top:1px solid #777;}
+  .otm:first-child{border-top:0;}
+  .otm .tl{flex:0 0 1.5em; background:#d6e2f7; border-right:1px solid #777; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:.85em; writing-mode:vertical-rl; letter-spacing:.05em; padding:.15em 0; overflow:hidden;}
+  .otm .tl:empty{flex-basis:0; border-right:0; padding:0;}
+  .oz.direct .otm .tl{background:#f7e8c2;}
+  .otm .ppl{flex:1; display:flex; flex-wrap:wrap; min-width:0;}
+  .p1{flex:0 0 4.45em; width:4.45em; text-align:center; padding:.12em .05em; border-right:1px solid #c9ced6; border-bottom:1px solid #c9ced6; margin-bottom:-1px;}
+  .p1 .r{display:block; font-size:.62em; color:#333; white-space:nowrap; overflow:hidden; min-height:1.1em;}
+  .p1 .n{display:block; font-size:1.08em; font-weight:800; letter-spacing:.06em; white-space:nowrap;}
+  .p1 .x{display:block; font-size:.66em; font-variant-numeric:tabular-nums; white-space:nowrap;}
+  .p1.lead{background:#eaf0fb;} .p1.lead .n{font-size:1.2em;}
+  .oz.direct .p1.lead{background:#fbf2da;}
+  .p1.s-y, .or.s-y{background:#fff2a8 !important;} .p1.s-p, .or.s-p{background:#ffd3dd !important;}
+  /* 명단형: 신문처럼 여러 단으로 흘린다. 한 줄 = 직급 · 이름 · 내선 · 휴대폰 */
+  .ol{height:100%; column-fill:auto; column-gap:.9em; column-rule:1px solid #9aa3ad;}
+  .or{display:grid; grid-template-columns:minmax(3.9em,1fr) 3.5em 3em 5.1em; column-gap:.35em; align-items:baseline; white-space:nowrap; padding:.06em .25em; border-bottom:1px solid #dde1e6;}
+  .or .r{font-size:.78em; color:#333; overflow:hidden;} .or .n{font-weight:800; letter-spacing:.04em;} .or .e, .or .m{font-size:.86em; font-variant-numeric:tabular-nums;}
+  .or.hz{background:#bfe0c5; border:1px solid #111; margin-top:.35em; font-size:1.12em;} .or.hz .r{font-size:1em; font-weight:800; color:#111;}
+  .or.hc{background:#cfe8d3; border:1.5px solid #111; font-size:1.25em;} .or.hc .r{font-size:1em; font-weight:800; color:#111;}
+  .or.hd{background:#dfeee1; border:1px solid #555; border-width:1px 0; margin-top:.2em;} .or.hd .r{font-size:.95em; font-weight:800; color:#111;}
+  .or.ht{background:#e6edfa;} .or.ht .r{font-size:.88em; font-weight:800; color:#111;}
+  .ol .grp{break-inside:avoid;}
+  .or.i1{padding-left:.7em;}
 
   .doc-header{text-align:center; position:relative; padding-bottom:8px; margin-bottom:14px;}
   .doc-header .title{font-size:calc(30px*var(--title-fs,1)); font-weight:800; letter-spacing:6px;
@@ -372,6 +415,13 @@
       <button class="tb" id="btnOrient" title="용지 방향 가로 ↔ 세로">⤢ 가로</button>
       <button class="tb" id="btnStack" title="차장별 묶음을 옆으로 나란히 ↔ 위아래로 쌓기" style="display:none">⇵ 상하 배치</button>
       <button class="tb" id="btnDirect" title="차장 밑이 아닌 직속 부서(예: 상임위)와 맨 위 칸을 잇는 선을 두거나 없애기" style="display:none">│ 직속 선 있음</button>
+    </div>
+
+    <div class="tb-grp">
+      <span class="tb-cap">모양</span>
+      <button class="tb" data-view="tree" title="선으로 이은 기구표(칸을 직접 고칠 수 있음)">선 그림</button>
+      <button class="tb" data-view="box" title="상자 안에 소속을 담아 한 장을 꽉 채움 — 사람은 옆으로 흐름">상자형</button>
+      <button class="tb" data-view="list" title="부서 → 팀 → 사람을 한 줄씩 여러 단으로 — 가장 촘촘함">명단형</button>
     </div>
 
     <span class="tb-spacer"></span>
@@ -1179,12 +1229,116 @@ function renderLegend(){
   if(!el){ el=document.createElement("div"); el.className="legend"; h.appendChild(el); }
   el.innerHTML=items.map(x=>`<span><i style="background:${x[1]}"></i>${x[2]}</span>`).join("");
 }
+/* ===== 다른 모양(상자형·명단형) =====
+   기구표 구조(state.nodes)를 그대로 읽어 다르게 그린다. 이름 있는 칸(dept)·빈 칸(ghost)·단 묶음(row)은 "묶음",
+   나머지는 "사람"이다. 여기서는 고칠 수 없고(연락처에서 고침), 글씨는 용지에 맞춰 가장 크게 잡는다. */
+const VIEWS=["tree","box","list"];
+function viewMode(){ const v=state && state.meta && state.meta.view; return VIEWS.includes(v) ? v : "tree"; }
+function isAlt(){ return viewMode()!=="tree"; }
+function altModel(){
+  const N=state.nodes, isUnit=n=>!!(n && (n.dept || n.ghost || n.row));
+  const phone=n=>{ const a=String(n.ph||"").split("\n").map(x=>x.trim()).filter(Boolean);
+    const e=a.find(x=>/^\(.*\)$/.test(x))||"", m=a.find(x=>x!==e)||""; return {e, m}; };
+  const person=(n,lead)=>Object.assign({ti:n.ti||"", nm:n.nm||"", s:n.tint2==="y"||n.tint2==="p" ? n.tint2 : "", lead:!!lead}, phone(n));
+  const walk=n=>{
+    const u={name:n.dept||"", head:n.nm ? person(n,true) : null, people:[], units:[], ghost:!!n.ghost};
+    const eat=id=>{ const c=N[id]; if(!c) return;
+      if(c.row){ (c.children||[]).forEach(eat); return; }
+      if(isUnit(c)){ u.units.push(walk(c)); return; }
+      if(c.nm || c.ti || c.ph) u.people.push(person(c));
+      (c.children||[]).forEach(eat); };
+    (n.children||[]).forEach(eat);
+    u.n=(u.head?1:0)+u.people.length+u.units.reduce((a,x)=>a+x.n,0);
+    return u;
+  };
+  return walk(N[state.rootId]);
+}
+const p1HTML=m=>`<div class="p1 ${m.lead?"lead":""} ${m.s?"s-"+m.s:""}"><span class="r">${esc(m.ti)}</span><span class="n">${esc(m.nm)}</span><span class="x">${esc(m.e)}</span><span class="x">${esc(m.m)}</span></div>`;
+const hp=m=>esc([m.e,m.m].filter(Boolean).join(" "));
+function boxHTML(){
+  const R=altModel();
+  const team=(u,label)=>`<div class="otm"><div class="tl">${esc(label)}</div><div class="ppl">${u.head?p1HTML(u.head):""}${u.people.map(p1HTML).join("")}</div></div>`;
+  const basis=n=>`flex:${Math.max(n,1)} 1 ${Math.max(14, Math.round(Math.sqrt(n)*4.6))}em`;
+  // 묶음 안에 묶음이 없으면 팀 한 줄, 있으면 머리띠 달린 상자
+  const dept=(u,top)=>{
+    if(!u.units.length) return top ? `<div class="od" style="${basis(u.n)}"><div class="db">${team(u,u.name)}</div></div>` : team(u,u.name);
+    const direct=u.people.length ? team({head:null, people:u.people},"") : "";
+    return `<div class="od" ${top?`style="${basis(u.n)}"`:""}><div class="dh"><span class="t">${esc(u.name)}</span>${u.head?`<span class="n">${esc(u.head.nm)}</span><span class="p">${hp(u.head)}</span>`:""}<span class="c">${u.n}명</span></div><div class="db">${direct}${u.units.map(x=>dept(x,false)).join("")}</div></div>`;
+  };
+  const zone=u=>{
+    const head=(u.name||u.head) && u.units.length ? `<div class="zh"><span class="t">${esc(u.name)}</span>${u.head?`<span class="n">${esc(u.head.nm)}</span><span class="p">${hp(u.head)}</span>`:""}<span class="c">${u.n}명</span></div>` : "";
+    const inner=u.units.length ? (u.people.length ? dept({name:"", head:null, people:u.people, units:[], n:u.people.length},true) : "")+u.units.map(x=>dept(x,true)).join("") : dept(u,true);
+    return `<div class="oz ${u.ghost?"direct":""}" data-n="${u.n}" style="flex:${Math.max(u.n,1)} 1 0">${head}<div class="zb">${inner}</div></div>`;
+  };
+  const zones=R.units.slice();
+  if(R.people.length) zones.unshift({name:"", head:null, people:R.people, units:[], n:R.people.length, ghost:false});
+  const col=state.meta.orient==="portrait";
+  return `<div class="ob"><div class="ob-chief"><div class="t">${esc(R.name)}</div><div class="n">${esc(R.head?R.head.nm:"")}</div><div class="p">${R.head?hp(R.head):""}</div></div><div class="ob-body ${col?"col":""}">${zones.map(zone).join("")}</div></div>`;
+}
+function listHTML(){
+  const R=altModel();
+  const row=(cls,r,m)=>`<div class="or ${cls} ${m&&m.s?"s-"+m.s:""}"><span class="r">${esc(r)}</span><span class="n">${esc(m?m.nm:"")}</span><span class="e">${esc(m?m.e:"")}</span><span class="m">${esc(m?m.m:"")}</span></div>`;
+  const ppl=l=>l.map(m=>row("i1",m.ti,m)).join("");
+  const unit=(u,lv)=>{
+    if(!u.units.length) return `<div class="grp">${row(lv?"ht":"hz", u.name, u.head)}${ppl(u.people)}</div>`;   // 팀: 이름 줄에 팀장
+    const h=(u.name||u.head) ? row(lv===0?"hz":"hd", u.name+(u.head&&u.head.ti?" · "+u.head.ti:""), u.head) : "";
+    return h+ppl(u.people)+u.units.map(x=>unit(x,lv+1)).join("");
+  };
+  return `<div class="ol">${row("hc", R.name, R.head)}${ppl(R.people)}${R.units.map(x=>unit(x,0)).join("")}</div>`;
+}
+// 용지에 맞추기: 축소하지 않고 글씨 크기를 찾아 다시 흘린다(가로·세로를 다 쓴다)
+function fitAlt(){
+  const padPx=PAD_MM*PPMM, {w,h}=paperPx();
+  fitEl.style.transform="none"; fitEl.style.minHeight="0";
+  fitEl.style.width=(w-2*padPx)+"px"; fitEl.style.height=(h-2*padPx)+"px";
+  const search=fits=>{ let lo=2, hi=22; for(let i=0;i<13;i++){ const mid=(lo+hi)/2; chartEl.style.fontSize=mid+"px"; if(fits()) lo=mid; else hi=mid; } return lo; };
+  if(viewMode()==="box"){
+    const body=chartEl.querySelector(".ob-body"), zs=[...chartEl.querySelectorAll(".oz")];
+    const fits=()=>chartEl.scrollHeight<=chartEl.clientHeight+1 && body.scrollWidth<=body.clientWidth+1 && body.scrollHeight<=body.clientHeight+1
+      && zs.every(z=>{ const b=z.querySelector(".zb"); return b.scrollHeight<=b.clientHeight+1 && b.scrollWidth<=b.clientWidth+1 && z.scrollWidth<=z.clientWidth+1; });
+    // 영역 크기는 인원 비례로 시작해, 남는 영역은 줄이고 모자란 쪽에 넘기며 몇 번 다시 잰다
+    let wts=zs.map(z=>Math.max(+z.dataset.n||1,1)), best=0, bw=wts;
+    for(let k=0;k<5;k++){
+      zs.forEach((z,i)=>z.style.flex=wts[i]+" 1 0");
+      const f=search(fits); if(f>best+.01){ best=f; bw=wts.slice(); }
+      chartEl.style.fontSize=f+"px";
+      const used=zs.map(z=>{ const b=z.querySelector(".zb"); let m=0; [...b.children].forEach(c=>{ m=Math.max(m, c.offsetTop+c.offsetHeight-b.offsetTop); }); return Math.min(1, Math.max(.3, m/Math.max(b.clientHeight,1))); });
+      if(Math.min(...used)>.93) break;
+      wts=wts.map((x,i)=>x*(.35+.65*used[i]));
+    }
+    zs.forEach((z,i)=>z.style.flex=bw[i]+" 1 0"); chartEl.style.fontSize=best+"px";
+  }else{
+    const ol=chartEl.querySelector(".ol"), rows=[...ol.querySelectorAll(".or")];
+    const fits=()=>ol.scrollWidth<=ol.clientWidth+1 && chartEl.scrollHeight<=chartEl.clientHeight+1 && rows.every(r=>r.scrollWidth<=r.clientWidth+1);
+    let best=0, bn=3;
+    for(let n=2;n<=10;n++){ ol.style.columnCount=n; const f=search(fits); if(f>best+.01){ best=f; bn=n; } }
+    ol.style.columnCount=bn; chartEl.style.fontSize=best+"px";
+  }
+}
 function render(){
+  document.body.classList.toggle("altview", isAlt());
+  document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("on", b.dataset.view===viewMode()));
+  if(isAlt()){
+    selId=null; renderLegend();
+    chartEl.className="chart alt";
+    chartEl.innerHTML = viewMode()==="box" ? boxHTML() : listHTML();
+    renderFootMeta();
+    applyMetaFonts();
+    fitAlt();
+    requestAnimationFrame(fitAlt);
+    return;
+  }
   applyCardW(); renderLegend();
   const root = state.nodes[state.rootId];
   chartEl.innerHTML = `<div class="root-wrap ${alignCls(root)}">${cardHTML(root,0)}${childrenHTML(root,0)}</div>`;
-  // counts: the (cnt) on cards is rendered with parens; strip parens for editing handled on input
-  // footer
+  renderFootMeta();
+  updateCtx();
+  applyMetaFonts();
+  equalizeRows();
+  // re-fit chart into the sheet after layout (keep current display zoom)
+  requestAnimationFrame(()=>{ if(typeof fitContent==="function") fitContent(); });
+}
+function renderFootMeta(){
   footEl.innerHTML = state.footer.map((b,i)=>`
     <div class="box" data-foot="${i}">
       <div class="bt" contenteditable data-footfield="title" data-ph="제목">${esc(b.title)}</div>
@@ -1198,11 +1352,6 @@ function render(){
     const k = el.dataset.meta;
     if(document.activeElement!==el) el.textContent = state.meta[k]||"";
   });
-  updateCtx();
-  applyMetaFonts();
-  equalizeRows();
-  // re-fit chart into the sheet after layout (keep current display zoom)
-  requestAnimationFrame(()=>{ if(typeof fitContent==="function") fitContent(); });
 }
 function applyMetaFonts(){
   const f=document.getElementById("fit");
@@ -1726,6 +1875,7 @@ function layoutPage(){
   fitContent();
 }
 function fitContent(){
+  if(isAlt()){ fitAlt(); return; }
   // measure content at natural size (no forced height)
   fitEl.style.minHeight="0";
   const prev=fitEl.style.transform;
@@ -1827,7 +1977,7 @@ function adjustFont(delta){
 }
 // 용지에 실제로 찍히는 이름 글씨 크기(pt) — 글씨 배율 × 용지 맞춤 축소
 function paperNamePt(){
-  const nm=document.querySelector("#fit .card .nm"); if(!nm) return 0;
+  const nm=document.querySelector("#fit .card .nm, #fit .p1:not(.lead) .n, #fit .or.i1 .n"); if(!nm) return 0;
   const sc=parseFloat((fitEl.style.transform.match(/scale\(([\d.]+)\)/)||[0,1])[1])||1;
   return parseFloat(getComputedStyle(nm).fontSize)*sc*0.75;
 }
@@ -2508,7 +2658,8 @@ function fromDirectory(saved, stackPref, rowsPref){
   // 상하 배치일 때: 묶음을 2~3단으로 나누는 모든 경우를 그려 재 보고 용지에 가장 크게 들어가는 나눔을 고른다.
   // 직속 묶음(상임위 등)만 따로 맨 아랫단에 두는 나눔을 조금 우대한다(차장들은 윗단, 상임위는 아랫단).
   // 좌우/상하 자체는 재지 않는다 — 인원이 많으면 상하가 기본이고, 단추로 고른 값이 우선이다
-  if(gen && gen.stack){
+  const savedView=saved && saved.meta && VIEWS.includes(saved.meta.view) ? saved.meta.view : "tree";
+  if(gen && gen.stack && savedView==="tree"){
     const measure=g=>{ state=g; pageRule(); render(); layoutPage();
       return parseFloat((fitEl.style.transform.match(/scale\(([\d.]+)\)/)||[0,0])[1])||0; };
     try{
@@ -2550,9 +2701,13 @@ function fromDirectory(saved, stackPref, rowsPref){
   if(!state.footer) state.footer=[];
   document.getElementById("btnPaper").textContent="📄 "+(state.meta.paper||"A4");
   document.getElementById("btnOrient").textContent=(state.meta.orient==="portrait")?"⤢ 세로":"⤢ 가로";
+  // 모양 고르기: 선 그림 ↔ 상자형 ↔ 명단형 (다시 열어 새로 그린다)
+  document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click", async ()=>{
+    if(b.dataset.view===viewMode()) return;
+    state.meta.view=b.dataset.view; await save(); location.reload(); }));
   pageRule();
   render();
-  selectNode(state.rootId);
+  if(!isAlt()) selectNode(state.rootId);
   requestAnimationFrame(()=>{ layoutPage(); fitToViewport(); showFontPct(); });
   setTimeout(()=>{ fitContent(); showFontPct(); }, 400);   // 화면이 가려져 있으면 위 프레임이 늦게 돈다
   if(gen) save();
