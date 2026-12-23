@@ -106,7 +106,11 @@
   .areasel{outline:2px dashed var(--accent); outline-offset:3px; border-radius:4px;}
   /* ===== 다른 모양(상자형·명단형): 선 없이 한 장을 꽉 채운다. 글씨 크기는 fitAlt()가 용지에 맞춰 찾는다 ===== */
   .tb.on{background:var(--accent); color:#fff; border-color:var(--accent);}
-  body.altview #btnStack, body.altview #btnDirect, body.altview #btnCardNarrow, body.altview #btnCardWide{display:none !important;}
+  /* 상자형·명단형에서 듣지 않는 것(칸 고치기·배치·칸 색·글씨 단추·선택 표시)은 통째로 숨긴다 */
+  body.altview #btnStack, body.altview #btnDirect, body.altview .subbar, body.altview .tips,
+  body.altview .statusbar .subbar-title, body.altview .statusbar .selnote, body.altview .tb-grp.tree-only{display:none !important;}
+  .altnote{display:none; padding:7px 16px; font-size:12.5px; color:var(--muted); background:#fff; border-bottom:1px solid var(--line-soft,#e3e7ec);}
+  body.altview .altnote{display:block;}
   #chart.alt{display:block; padding-top:0; flex:1; min-height:0; overflow:hidden; font-size:8px; line-height:1.1; color:#111; text-align:left;}
   #chart.alt *{box-sizing:border-box;}
   .ob{height:100%; display:flex; flex-direction:column;}
@@ -149,12 +153,12 @@
   .or.i1{padding-left:.7em;}
 
   .doc-header{text-align:center; position:relative; padding-bottom:8px; margin-bottom:14px;}
-  .doc-header .title{font-size:calc(30px*var(--title-fs,1)); font-weight:800; letter-spacing:6px;
+  .doc-header .title{font-size:calc(30px*var(--title-fs,1)*var(--hk,1)); font-weight:800; letter-spacing:6px;
     border:none; outline:none; text-align:center; min-width:240px; color:var(--title-color,#1f2933);}
   .doc-header .seal{display:inline-block; width:26px; height:26px; border-radius:50%;
     background:var(--accent); color:#fff; font-size:11px; line-height:26px; vertical-align:6px; margin-right:8px;}
-  .doc-header .date{position:absolute; right:0; top:4px; font-size:calc(12px*var(--info-fs,1)); color:var(--info-color,var(--muted)); text-align:right;}
-  .doc-header .addr{position:absolute; right:0; top:calc(22px*var(--info-fs,1)); font-size:calc(12px*var(--info-fs,1)); color:var(--info-color,var(--muted)); text-align:right;}
+  .doc-header .date{position:absolute; right:0; top:4px; font-size:calc(12px*var(--info-fs,1)*var(--hk,1)); color:var(--info-color,var(--muted)); text-align:right;}
+  .doc-header .addr{position:absolute; right:0; top:calc(22px*var(--info-fs,1)*var(--hk,1)); font-size:calc(12px*var(--info-fs,1)*var(--hk,1)); color:var(--info-color,var(--muted)); text-align:right;}
 
   /* tree */
   .chart{display:flex; justify-content:center; padding-top:6px;}
@@ -269,7 +273,7 @@
   .card.tint2-r .body{background:var(--tint-rose);}
   .card.tint2-y .body{background:#fff2a8;}
   .card.tint2-p .body{background:#ffd3dd;}
-  .doc-header .legend{position:absolute; left:0; top:4px; display:flex; gap:8px; font-size:calc(12px*var(--info-fs,1)); color:var(--ink);}
+  .doc-header .legend{position:absolute; left:0; top:4px; display:flex; gap:8px; font-size:calc(12px*var(--info-fs,1)*var(--hk,1)); color:var(--ink);}
   .doc-header .legend span{display:inline-flex; align-items:center; gap:3px;}
   .doc-header .legend i{display:inline-block; width:1.6em; height:1em; border:1px solid #2b333d;}
   .card .meta{display:flex; justify-content:space-between; font-size:.72em; color:var(--card-sec,#333d47); min-height:0; line-height:1.1;}
@@ -403,7 +407,7 @@
     <a class="tb" href="./" title="연락처(조직도) 화면으로 돌아가기" style="text-decoration:none">← 연락처</a>
     <span class="brand">기구표 인쇄 <small id="srcNote"></small></span>
 
-    <div class="tb-grp">
+    <div class="tb-grp tree-only">
       <span class="tb-cap">파일·데이터</span>
       <button class="tb blue" id="btnDataEditor" title="여러 칸을 한 번에 입력하는 데이터 입력기 열기">📝 데이터 입력</button>
       <button class="tb" id="btnNew" title="빈 조직도로 새로 시작">새 조직도</button>
@@ -505,6 +509,7 @@
   </div>
 </div>
 
+<div class="altnote no-print">이 모양은 <b>보기·인쇄 전용</b>입니다 · 글씨는 용지에 들어가는 가장 큰 크기로 자동 맞춤<span id="altPt"></span> · 제목·날짜·메모는 눌러서 고칠 수 있어요 · 사람·부서는 연락처에서, 칸 색·배치는 <b>선 그림</b>에서 고칩니다</div>
 <div class="tips no-print">
   <b>휠</b>로 확대·축소 · <b>스페이스</b>를 누른 채 끌면 화면 이동 · 글자를 클릭하면 바로 수정 · 칸에 마우스를 올리면 <b>＋·×</b> 버튼 · 드래그해 칸 <b>가운데</b>에 놓으면 하위로, <b>좌·우 가장자리</b>에 놓으면 같은 레벨로 이동 · 칸 선택 후 <b>🖼 사진</b>으로 사진 넣기 · 단축키
   <kbd>Tab</kbd> 하위추가 <kbd>Enter</kbd> 형제추가 · 삭제는 <b>🗑 버튼·× 아이콘</b> · <b>자동 저장됨</b>
@@ -1233,6 +1238,7 @@ function renderLegend(){
    기구표 구조(state.nodes)를 그대로 읽어 다르게 그린다. 이름 있는 칸(dept)·빈 칸(ghost)·단 묶음(row)은 "묶음",
    나머지는 "사람"이다. 여기서는 고칠 수 없고(연락처에서 고침), 글씨는 용지에 맞춰 가장 크게 잡는다. */
 const VIEWS=["tree","box","list"];
+let treeReady=true;   // 선 그림의 단 나눔을 지금 용지에 맞춰 재 두었는가
 function viewMode(){ const v=state && state.meta && state.meta.view; return VIEWS.includes(v) ? v : "tree"; }
 function isAlt(){ return viewMode()!=="tree"; }
 function altModel(){
@@ -1289,18 +1295,26 @@ function listHTML(){
 // 용지에 맞추기: 축소하지 않고 글씨 크기를 찾아 다시 흘린다(가로·세로를 다 쓴다)
 function fitAlt(){
   const padPx=PAD_MM*PPMM, {w,h}=paperPx();
+  const key=viewMode()+"|"+w+"|"+h;
+  if(chartEl.dataset.fit===key) return;          // 이미 맞춘 그림·용지면 다시 재지 않는다
+  const hd=fitEl.querySelector(".doc-header"); if(hd) hd.style.removeProperty("--hk");
   fitEl.style.transform="none"; fitEl.style.minHeight="0";
   fitEl.style.width=(w-2*padPx)+"px"; fitEl.style.height=(h-2*padPx)+"px";
-  const search=fits=>{ let lo=2, hi=22; for(let i=0;i<13;i++){ const mid=(lo+hi)/2; chartEl.style.fontSize=mid+"px"; if(fits()) lo=mid; else hi=mid; } return lo; };
+  // lo는 "들어간다고 아는 크기"(없으면 2), hi는 "안 들어간다고 보는 크기". 0.05px까지만 좁힌다
+  const search=(fits,lo,hi)=>{ lo=lo||2; hi=hi||22; while(hi-lo>.05){ const mid=(lo+hi)/2; chartEl.style.fontSize=mid+"px"; if(fits()) lo=mid; else hi=mid; } return lo; };
+  const at=(f,fits)=>{ chartEl.style.fontSize=f+"px"; return fits(); };
   if(viewMode()==="box"){
     const body=chartEl.querySelector(".ob-body"), zs=[...chartEl.querySelectorAll(".oz")];
     const fits=()=>chartEl.scrollHeight<=chartEl.clientHeight+1 && body.scrollWidth<=body.clientWidth+1 && body.scrollHeight<=body.clientHeight+1
       && zs.every(z=>{ const b=z.querySelector(".zb"); return b.scrollHeight<=b.clientHeight+1 && b.scrollWidth<=b.clientWidth+1 && z.scrollWidth<=z.clientWidth+1; });
     // 영역 크기는 인원 비례로 시작해, 남는 영역은 줄이고 모자란 쪽에 넘기며 몇 번 다시 잰다
     let wts=zs.map(z=>Math.max(+z.dataset.n||1,1)), best=0, bw=wts;
-    for(let k=0;k<5;k++){
+    for(let k=0;k<4;k++){
       zs.forEach((z,i)=>z.style.flex=wts[i]+" 1 0");
-      const f=search(fits); if(f>best+.01){ best=f; bw=wts.slice(); }
+      // 두 번째부터는 지금 최고보다 커지는지만 먼저 보고, 커질 때만 그 위에서 찾는다
+      let f;
+      if(!best) f=search(fits); else if(at(best*1.01,fits)) f=search(fits,best*1.01,best*1.5); else break;
+      if(f>best+.01){ best=f; bw=wts.slice(); }
       chartEl.style.fontSize=f+"px";
       const used=zs.map(z=>{ const b=z.querySelector(".zb"); let m=0; [...b.children].forEach(c=>{ m=Math.max(m, c.offsetTop+c.offsetHeight-b.offsetTop); }); return Math.min(1, Math.max(.3, m/Math.max(b.clientHeight,1))); });
       if(Math.min(...used)>.93) break;
@@ -1311,23 +1325,32 @@ function fitAlt(){
     const ol=chartEl.querySelector(".ol"), rows=[...ol.querySelectorAll(".or")];
     const fits=()=>ol.scrollWidth<=ol.clientWidth+1 && chartEl.scrollHeight<=chartEl.clientHeight+1 && rows.every(r=>r.scrollWidth<=r.clientWidth+1);
     let best=0, bn=3;
-    for(let n=2;n<=10;n++){ ol.style.columnCount=n; const f=search(fits); if(f>best+.01){ best=f; bn=n; } }
+    for(let n=2;n<=10;n++){ ol.style.columnCount=n;
+      if(best && !at(best*1.01,fits)) continue;      // 지금 최고보다 못한 단 수는 한 번만 보고 넘어간다
+      const f=best ? search(fits,best*1.01,best*1.6) : search(fits); if(f>best+.01){ best=f; bn=n; } }
     ol.style.columnCount=bn; chartEl.style.fontSize=best+"px";
   }
+  chartEl.dataset.fit=key;
+  const nm=chartEl.querySelector(".p1:not(.lead) .n, .or.i1 .n"), pt=document.getElementById("altPt");
+  if(pt) pt.textContent = nm ? " (이름 "+(parseFloat(getComputedStyle(nm).fontSize)*.75).toFixed(1)+"pt)" : "";
 }
+// 제목·날짜·메모를 고쳐 높이가 바뀌면 다시 맞춘다
+let altRefitT=null;
+document.getElementById("fit").addEventListener("input", ()=>{ if(!isAlt()) return; clearTimeout(altRefitT);
+  altRefitT=setTimeout(()=>{ delete chartEl.dataset.fit; fitAlt(); }, 350); });
 function render(){
   document.body.classList.toggle("altview", isAlt());
   document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("on", b.dataset.view===viewMode()));
   if(isAlt()){
     selId=null; renderLegend();
-    chartEl.className="chart alt";
+    chartEl.className="chart alt"; delete chartEl.dataset.fit;
     chartEl.innerHTML = viewMode()==="box" ? boxHTML() : listHTML();
     renderFootMeta();
     applyMetaFonts();
     fitAlt();
-    requestAnimationFrame(fitAlt);
     return;
   }
+  if(chartEl.classList.contains("alt")){ chartEl.className="chart"; chartEl.style.fontSize=""; delete chartEl.dataset.fit; fitEl.style.width=""; fitEl.style.height=""; }
   applyCardW(); renderLegend();
   const root = state.nodes[state.rootId];
   chartEl.innerHTML = `<div class="root-wrap ${alignCls(root)}">${cardHTML(root,0)}${childrenHTML(root,0)}</div>`;
@@ -1885,9 +1908,12 @@ function fitContent(){
   const padPx=PAD_MM*PPMM;
   const {w,h}=paperPx();
   const availW=w-2*padPx, availH=h-2*padPx;
-  let s=Math.min(availW/natW, availH/natH);
-  s=Math.min(s,1);                 // never enlarge past natural
-  s=Math.max(s,0.12);
+  const calc=(nw,nh)=>Math.max(.12, Math.min(availW/nw, availH/nh, 1));   // never enlarge past natural
+  let s=calc(natW,natH);
+  // 머리말(제목·날짜·범례)은 줄어든 만큼 키워, 종이에서는 어느 모양이든 같은 크기로 찍히게 한다
+  const hd=fitEl.querySelector(".doc-header");
+  if(hd){ for(let i=0;i<2;i++){ hd.style.setProperty("--hk", (1/s).toFixed(3));
+      fitEl.style.transform="none"; const w2=fitEl.scrollWidth, h2=fitEl.scrollHeight; fitEl.style.transform=prev; s=calc(w2,h2); } }
   // fill the sheet vertically: stretch #fit to page height so footer sits at the bottom
   fitEl.style.minHeight=(availH/s)+"px";
   fitEl.style.transform=`scale(${s})`;
@@ -1944,7 +1970,7 @@ function pageRule(){
 function setOrient(o){
   state.meta.orient=o;
   document.getElementById("btnOrient").textContent = o==="portrait" ? "⤢ 세로" : "⤢ 가로";
-  pageRule(); layoutPage(); save();
+  pageRule(); if(isAlt()) render(); layoutPage(); save();   // 상자형은 방향에 따라 영역을 옆으로/아래로 놓는다
 }
 function setPaper(p){
   state.meta.paper=p;
@@ -1954,6 +1980,7 @@ function setPaper(p){
 document.getElementById("btnOrient").addEventListener("click",()=>{
   setOrient(state.meta.orient==="portrait"?"landscape":"portrait"); fitToViewport();
   // 상하 배치는 용지 방향에 따라 단 수가 달라지므로 다시 만든다
+  if(isAlt()){ treeReady=false; return; }   // 선 그림으로 돌아갈 때 새 방향에 맞춰 다시 잰다
   if(state.nodes[state.rootId].childLayout==="s") Promise.resolve(save()).then(()=>location.reload());
 });
 document.getElementById("btnPaper").addEventListener("click",()=>{
@@ -2659,6 +2686,7 @@ function fromDirectory(saved, stackPref, rowsPref){
   // 직속 묶음(상임위 등)만 따로 맨 아랫단에 두는 나눔을 조금 우대한다(차장들은 윗단, 상임위는 아랫단).
   // 좌우/상하 자체는 재지 않는다 — 인원이 많으면 상하가 기본이고, 단추로 고른 값이 우선이다
   const savedView=saved && saved.meta && VIEWS.includes(saved.meta.view) ? saved.meta.view : "tree";
+  treeReady=!(gen && gen.stack && savedView!=="tree");   // 선 그림의 단 나눔을 재 두었는가(다른 모양으로 열면 건너뛴다)
   if(gen && gen.stack && savedView==="tree"){
     const measure=g=>{ state=g; pageRule(); render(); layoutPage();
       return parseFloat((fitEl.style.transform.match(/scale\(([\d.]+)\)/)||[0,0])[1])||0; };
@@ -2704,12 +2732,15 @@ function fromDirectory(saved, stackPref, rowsPref){
   // 모양 고르기: 선 그림 ↔ 상자형 ↔ 명단형 (다시 열어 새로 그린다)
   document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click", async ()=>{
     if(b.dataset.view===viewMode()) return;
-    state.meta.view=b.dataset.view; await save(); location.reload(); }));
+    state.meta.view=b.dataset.view;
+    if(b.dataset.view==="tree" && !treeReady){ await save(); location.reload(); return; }   // 단 나눔을 재야 하는 첫 번만 다시 연다
+    render(); if(!isAlt()){ selectNode(state.rootId); layoutPage(); } showFontPct(); save(); }));
   pageRule();
   render();
   if(!isAlt()) selectNode(state.rootId);
   requestAnimationFrame(()=>{ layoutPage(); fitToViewport(); showFontPct(); });
   setTimeout(()=>{ fitContent(); showFontPct(); }, 400);   // 화면이 가려져 있으면 위 프레임이 늦게 돈다
+  if(document.fonts && document.fonts.status!=="loaded") document.fonts.ready.then(()=>{ delete chartEl.dataset.fit; fitContent(); showFontPct(); });   // 글꼴이 늦게 오면 한 번 더 맞춘다
   if(gen) save();
 })();
 

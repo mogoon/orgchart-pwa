@@ -9,7 +9,7 @@
 ## Tech Stack
 
 - 단일 HTML + 인라인 JS/CSS (`index.html`)
-- PWA (서비스워커 `service-worker.js`, 캐시명 `grooveplay-org-v43`)
+- PWA (서비스워커 `service-worker.js`, 캐시명 `grooveplay-org-v44`)
 - 외부: cdn.jsdelivr.net (폰트/라이브러리) — 서비스워커가 이 오리진만 추가로 캐시
 - 백업/복원 형식: JSON (외부 라이브러리 불필요)
 
@@ -43,7 +43,7 @@ python3 -m http.server 8000    # 로컬 확인 (SW 때문에 localhost/HTTPS 필
 - 멤버의 `seomu`는 서무 표시: `true` = 팀서무, `"gwa"` = 과서무(국서무도 같은 것으로 본다 — 2026-12-23 사용자 확인, 옛 `"guk"`은 과서무로 읽음). 없으면 저장하지 않는다. 연락처 카드에 딱지가 붙고, 기구표에서는 그 사람 칸의 내용 배경이 팀서무 노랑(`tint2:"y"`)·과서무 분홍(`"p"`)이 되며 머리말 왼쪽에 범례가 생긴다. 백업 JSON에 포함.
 - 맨 위 "부서 N"은 지휘부 칸(`isChiefDept`)을 빼고 센다. 부서의 `nocount`(boolean, 기본과 다를 때만 저장)로 예외를 둔다. 백업 JSON에 포함.
 - 기구표 설정(`orgchart:v3`의 `meta`·`footer` — 용지·글씨·제목·날짜·주소·메모·배치)은 연락처 백업 JSON의 `print`와 PC 공유 묶음의 `print`에 실린다(`index.html`의 `printSettings`/`cleanPrint`/`applyPrint`). 밖에서 온 값은 `cleanPrint`가 아는 항목만 정해진 꼴로 받으니 `meta`에 항목을 더하면 여기에도 더할 것. `print.html`의 저장하기·불러오기·JSON 내보내기는 없앴다(연락처 백업과 헷갈리고, 불러와도 다음에 열면 덮어써졌음). 원본 PC가 기구표 화면에서 설정을 바꾸면 연락처 화면이 다시 열릴 때 한 번 더 보낸다(`sharePrintCheck`). 받는 PC는 끊기면 잇기 전 설정(`grooveplay_prejoin_print_v1`)으로 되돌린다.
-- `print.html`의 모양은 세 가지(`meta.view`: `tree` 선 그림 = 기본 / `box` 상자형 / `list` 명단형, 툴바 "모양" 단추 — 바꾸면 저장 후 다시 연다). 상자형·명단형은 같은 `state.nodes`를 `altModel()`로 읽어 선 없이 그리고(이름 있는 칸·빈 칸·단 묶음 = 묶음, 나머지 = 사람), 축소 대신 `fitAlt()`가 용지에 들어가는 가장 큰 글씨를 찾는다(상자형은 영역 폭도 다시 나눔, 명단형은 단 수 2~10을 재 봄). 이 두 모양은 보기·인쇄 전용이라 칸 고치기·선택·글씨 단추가 듣지 않는다.
+- `print.html`의 모양은 세 가지(`meta.view`: `tree` 선 그림 = 기본 / `box` 상자형 / `list` 명단형, 툴바 "모양" 단추 — 다시 열지 않고 바로 바꾼다. 다만 선 그림의 단 나눔을 아직 재지 않았을 때(`treeReady`가 거짓)만 다시 연다). 상자형·명단형은 같은 `state.nodes`를 `altModel()`로 읽어 선 없이 그리고(이름 있는 칸·빈 칸·단 묶음 = 묶음, 나머지 = 사람), 축소 대신 `fitAlt()`가 용지에 들어가는 가장 큰 글씨를 찾는다(상자형은 영역 폭도 다시 나눔, 명단형은 단 수 2~10을 재 봄). 이 두 모양은 보기·인쇄 전용이라 듣지 않는 단추(둘째 줄 전체·도움말·파일·데이터·상하 배치·직속 선·선택 표시)는 `body.altview`로 숨기고 안내 줄(`.altnote`)을 보인다 — 선 그림 전용 단추를 더하면 여기서도 숨길 것. 머리말(제목·날짜·범례)은 어느 모양이든 종이에서 같은 크기다(선 그림은 줄어든 만큼 `--hk`로 키움). `fitAlt()`는 같은 그림·용지면 다시 재지 않는다(`chartEl.dataset.fit`).
 - `print.html`의 "직속 선 있음/없음" 단추(`meta.directLine`)는 맨 위 칸 직속 묶음(빈 칸 `ghost`, 예: 상임위)으로 가는 선만 지운다(`noline` → `nl`/`pnl`/`nlrow`/`endtrunk`/`notrunk` 클래스). 가로줄은 맨 위 칸에서 내려오는 지점까지만 남기며 그 길이는 `fixNoLine()`이 잰다.
 - `print.html`의 칸 폭(`--cardw`)은 글씨 크기를 따라간다(`applyCardW`: 11px × `meta.font` × `meta.cardEm`, 기본 4.5 — 휴대폰 번호 한 줄이 들어가는 최소 폭). "칸 좁게/넓게" 단추가 `meta.cardEm`을 바꾼다. 좌우/상하는 재지 않는다(차장 둘 이상 + 120명 초과면 상하가 기본, 단추로 고른 값이 우선 — 사용자가 2단을 원함). 상하일 때만 단 나눔의 모든 경우를 그려 재 보고 가장 크게 들어가는 것을 고르되(`init`의 `measure`), 직속 묶음(상임위)만 맨 아랫단에 두는 나눔을 우대한다.
 - `print.html`의 위쪽 세 줄(맨 위·차장·담당관, 깊이 0~2)은 칸이 이름 길이만큼 옆으로 넓어지고(`.card.wide`, 부서명 줄바꿈 없음) 글씨도 위일수록 크다(`ROW_FONT_DEF` — 사용자가 "선택 가±"로 정한 `meta.rowFont`가 우선).
