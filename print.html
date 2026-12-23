@@ -107,8 +107,12 @@
   /* ===== 다른 모양(상자형·명단형): 선 없이 한 장을 꽉 채운다. 글씨 크기는 fitAlt()가 용지에 맞춰 찾는다 ===== */
   .tb.on{background:var(--accent); color:#fff; border-color:var(--accent);}
   /* 상자형·명단형에서 듣지 않는 것(칸 고치기·배치·칸 색·글씨 단추·선택 표시)은 통째로 숨긴다 */
-  body.altview #btnStack, body.altview #btnDirect, body.altview .subbar, body.altview .tips,
-  body.altview .statusbar .subbar-title, body.altview .statusbar .selnote{display:none !important;}
+  body.altview #btnStack, body.altview #btnDirect, body.altview .subbar .tb-grp:not(.alt-ok), body.altview .tips{display:none !important;}
+  /* 색은 세 모양이 함께 쓴다: 줄별 글씨 색(--card-pri), 전화번호 색(--ph-color) */
+  #chart.alt [data-d]{color:var(--card-pri,#111); cursor:pointer;}
+  #chart.alt [data-d] .r{color:var(--card-pri,#333);}
+  #chart.alt [data-d] .x, #chart.alt [data-d] .e, #chart.alt [data-d] .m, #chart.alt [data-d] .p{color:var(--ph-color, var(--card-pri,#111));}
+  #chart.alt .dsel{box-shadow:inset 0 0 0 1.5px var(--accent);}
   .altnote{display:none; padding:7px 16px; font-size:12.5px; color:var(--muted); background:#fff; border-bottom:1px solid var(--line-soft,#e3e7ec);}
   body.altview .altnote{display:block;}
   #chart.alt{display:block; padding-top:0; flex:1; min-height:0; overflow:hidden; font-size:8px; line-height:1.1; color:#111; text-align:left;}
@@ -135,7 +139,7 @@
   .oz.direct .otm .tl{background:#f7e8c2;}
   .otm .ppl{flex:1; display:flex; flex-wrap:wrap; min-width:0;}
   .p1{flex:0 0 4.45em; width:4.45em; text-align:center; padding:.12em .05em; border-right:1px solid #c9ced6; border-bottom:1px solid #c9ced6; margin-bottom:-1px;}
-  .p1 .r{display:block; font-size:.62em; color:#333; white-space:nowrap; overflow:hidden; min-height:1.1em;}
+  .p1 .r{display:block; font-size:.62em; white-space:nowrap; overflow:hidden; min-height:1.1em;}
   .p1 .n{display:block; font-size:1.08em; font-weight:800; letter-spacing:.06em; white-space:nowrap;}
   .p1 .x{display:block; font-size:.66em; font-variant-numeric:tabular-nums; white-space:nowrap;}
   .p1.lead{background:#eaf0fb;} .p1.lead .n{font-size:1.2em;}
@@ -144,11 +148,11 @@
   /* 명단형: 신문처럼 여러 단으로 흘린다. 한 줄 = 직급 · 이름 · 내선 · 휴대폰 */
   .ol{height:100%; column-fill:auto; column-gap:.9em; column-rule:1px solid #9aa3ad;}
   .or{display:grid; grid-template-columns:minmax(3.9em,1fr) 3.5em 3em 5.1em; column-gap:.35em; align-items:baseline; white-space:nowrap; padding:.06em .25em; border-bottom:1px solid #dde1e6;}
-  .or .r{font-size:.78em; color:#333; overflow:hidden;} .or .n{font-weight:800; letter-spacing:.04em;} .or .e, .or .m{font-size:.86em; font-variant-numeric:tabular-nums;}
-  .or.hz{background:#bfe0c5; border:1px solid #111; margin-top:.35em; font-size:1.12em;} .or.hz .r{font-size:1em; font-weight:800; color:#111;}
-  .or.hc{background:#cfe8d3; border:1.5px solid #111; font-size:1.25em;} .or.hc .r{font-size:1em; font-weight:800; color:#111;}
-  .or.hd{background:#dfeee1; border:1px solid #555; border-width:1px 0; margin-top:.2em;} .or.hd .r{font-size:.95em; font-weight:800; color:#111;}
-  .or.ht{background:#e6edfa;} .or.ht .r{font-size:.88em; font-weight:800; color:#111;}
+  .or .r{font-size:.78em; overflow:hidden;} .or .n{font-weight:800; letter-spacing:.04em;} .or .e, .or .m{font-size:.86em; font-variant-numeric:tabular-nums;}
+  .or.hz{background:#bfe0c5; border:1px solid #111; margin-top:.35em; font-size:1.12em;} .or.hz .r{font-size:1em; font-weight:800;}
+  .or.hc{background:#cfe8d3; border:1.5px solid #111; font-size:1.25em;} .or.hc .r{font-size:1em; font-weight:800;}
+  .or.hd{background:#dfeee1; border:1px solid #555; border-width:1px 0; margin-top:.2em;} .or.hd .r{font-size:.95em; font-weight:800;}
+  .or.ht{background:#e6edfa;} .or.ht .r{font-size:.88em; font-weight:800;}
   .ol .grp{break-inside:avoid;}
   .or.i1{padding-left:.7em;}
 
@@ -442,7 +446,7 @@
         <button class="tb" data-act="rowFontUp" title="선택한 칸/영역 글씨 크게">선택 가＋</button>
       </div>
 
-      <div class="tb-grp">
+      <div class="tb-grp alt-ok">
         <span class="tb-cap">글씨 색</span>
         <button class="tcol reset" data-textcolor="" title="선택한 칸/영역 기본색으로">기본</button>
         <button class="tcol" data-textcolor="#1f2933" style="background:#1f2933" title="검정"></button>
@@ -452,7 +456,7 @@
         <button class="tcol" data-textcolor="#9a3b4d" style="background:#9a3b4d" title="자주"></button>
       </div>
 
-      <div class="tb-grp">
+      <div class="tb-grp alt-ok">
         <span class="tb-cap">전화번호 색</span>
         <button class="tcol reset" data-phcolor="" title="기본(회색)">기본</button>
         <button class="tcol" data-phcolor="#1f2933" style="background:#1f2933" title="검정"></button>
@@ -465,7 +469,7 @@
   </div>
 </div>
 
-<div class="altnote no-print">이 모양은 <b>보기·인쇄 전용</b>입니다 · 글씨는 용지에 들어가는 가장 큰 크기로 자동 맞춤<span id="altPt"></span> · 제목·날짜·메모는 눌러서 고칠 수 있어요 · 사람·부서는 연락처에서, 칸 색·배치는 <b>선 그림</b>에서 고칩니다</div>
+<div class="altnote no-print">이 모양은 <b>보기·인쇄 전용</b>입니다 · 글씨는 용지에 들어가는 가장 큰 크기로 자동 맞춤<span id="altPt"></span> · <b>글씨 색</b>은 이름을 눌러 단계를 고른 뒤, <b>전화번호 색</b>은 전체에 적용 · 제목·날짜·메모는 눌러서 고침 · 사람·부서는 연락처에서, 칸 배경·배치는 <b>선 그림</b>에서</div>
 <div class="tips no-print">
   <b>휠</b>로 확대·축소 · <b>스페이스</b>를 누른 채 끌면 화면 이동 · 글자를 클릭하면 바로 수정 · 칸에 마우스를 올리면 <b>＋·×</b> 버튼 · 드래그해 칸 <b>가운데</b>에 놓으면 하위로, <b>좌·우 가장자리</b>에 놓으면 같은 레벨로 이동 · 칸 선택 후 <b>🖼 사진</b>으로 사진 넣기 · 단축키
   <kbd>Tab</kbd> 하위추가 <kbd>Enter</kbd> 형제추가 · 삭제는 <b>🗑 버튼·× 아이콘</b> · <b>자동 저장됨</b>
@@ -495,7 +499,7 @@
 
 <!-- 하단 상태바: 선택 정보(왼쪽) + 화면 확대(오른쪽) -->
 <div class="statusbar no-print">
-  <span class="subbar-title">선택한 칸</span>
+  <span class="subbar-title">선택</span>
   <span class="selnote" id="selNote">칸을 클릭해서 선택하세요</span>
   <span class="tb-spacer"></span>
   <div class="tb-grp">
@@ -1157,13 +1161,15 @@ function altModel(){
   const N=state.nodes, isUnit=n=>!!(n && (n.dept || n.ghost || n.row));
   const phone=n=>{ const a=String(n.ph||"").split("\n").map(x=>x.trim()).filter(Boolean);
     const e=a.find(x=>/^\(.*\)$/.test(x))||"", m=a.find(x=>x!==e)||""; return {e, m}; };
-  const person=(n,lead)=>Object.assign({ti:n.ti||"", nm:n.nm||"", s:n.tint2==="y"||n.tint2==="p" ? n.tint2 : "", lead:!!lead}, phone(n));
+  // d = 선 그림에서의 줄(깊이). 줄별 글씨 색(meta.rowColor)을 세 모양이 함께 쓴다
+  const person=(n,lead,d)=>Object.assign({ti:n.ti||"", nm:n.nm||"", s:n.tint2==="y"||n.tint2==="p" ? n.tint2 : "", lead:!!lead, d}, phone(n));
   const walk=n=>{
-    const u={name:n.dept||"", head:n.nm ? person(n,true) : null, people:[], units:[], ghost:!!n.ghost};
+    const d=depthOf(n.id);   // 묶음의 책임자는 그 줄, 그 밑 사람은 모두 바로 아랫줄로 본다(선 그림에서 세로로 쌓인 사람도 한 단계)
+    const u={name:n.dept||"", head:n.nm ? person(n,true,d) : null, people:[], units:[], ghost:!!n.ghost, d};
     const eat=id=>{ const c=N[id]; if(!c) return;
       if(c.row){ (c.children||[]).forEach(eat); return; }
       if(isUnit(c)){ u.units.push(walk(c)); return; }
-      if(c.nm || c.ti || c.ph) u.people.push(person(c));
+      if(c.nm || c.ti || c.ph) u.people.push(person(c,false,d+1));
       (c.children||[]).forEach(eat); };
     (n.children||[]).forEach(eat);
     u.n=(u.head?1:0)+u.people.length+u.units.reduce((a,x)=>a+x.n,0);
@@ -1171,38 +1177,50 @@ function altModel(){
   };
   return walk(N[state.rootId]);
 }
-const p1HTML=m=>`<div class="p1 ${m.lead?"lead":""} ${m.s?"s-"+m.s:""}"><span class="r">${esc(m.ti)}</span><span class="n">${esc(m.nm)}</span><span class="x">${esc(m.e)}</span><span class="x">${esc(m.m)}</span></div>`;
+// 줄(깊이) 표시와 그 줄의 색: 눌러서 줄을 고르고(data-d), 색은 --card-pri로 물린다
+const dAttr=d=>{ const rc=safeHex(state.meta.rowColor && state.meta.rowColor[d]); return `data-d="${d|0}"${rc?` style="--card-pri:${rc}"`:""}`; };
+const p1HTML=m=>`<div class="p1 ${m.lead?"lead":""} ${m.s?"s-"+m.s:""}" ${dAttr(m.d)}><span class="r">${esc(m.ti)}</span><span class="n">${esc(m.nm)}</span><span class="x">${esc(m.e)}</span><span class="x">${esc(m.m)}</span></div>`;
 const hp=m=>esc([m.e,m.m].filter(Boolean).join(" "));
 function boxHTML(){
   const R=altModel();
-  const team=(u,label)=>`<div class="otm"><div class="tl">${esc(label)}</div><div class="ppl">${u.head?p1HTML(u.head):""}${u.people.map(p1HTML).join("")}</div></div>`;
+  const team=(u,label)=>`<div class="otm"><div class="tl" ${dAttr(u.d)}>${esc(label)}</div><div class="ppl">${u.head?p1HTML(u.head):""}${u.people.map(p1HTML).join("")}</div></div>`;
   const basis=n=>`flex:${Math.max(n,1)} 1 ${Math.max(14, Math.round(Math.sqrt(n)*4.6))}em`;
   // 묶음 안에 묶음이 없으면 팀 한 줄, 있으면 머리띠 달린 상자
   const dept=(u,top)=>{
     if(!u.units.length) return top ? `<div class="od" style="${basis(u.n)}"><div class="db">${team(u,u.name)}</div></div>` : team(u,u.name);
-    const direct=u.people.length ? team({head:null, people:u.people},"") : "";
-    return `<div class="od" ${top?`style="${basis(u.n)}"`:""}><div class="dh"><span class="t">${esc(u.name)}</span>${u.head?`<span class="n">${esc(u.head.nm)}</span><span class="p">${hp(u.head)}</span>`:""}<span class="c">${u.n}명</span></div><div class="db">${direct}${u.units.map(x=>dept(x,false)).join("")}</div></div>`;
+    const direct=u.people.length ? team({head:null, people:u.people, d:u.d},"") : "";
+    return `<div class="od" ${top?`style="${basis(u.n)}"`:""}><div class="dh" ${dAttr(u.d)}><span class="t">${esc(u.name)}</span>${u.head?`<span class="n">${esc(u.head.nm)}</span><span class="p">${hp(u.head)}</span>`:""}<span class="c">${u.n}명</span></div><div class="db">${direct}${u.units.map(x=>dept(x,false)).join("")}</div></div>`;
   };
   const zone=u=>{
-    const head=(u.name||u.head) && u.units.length ? `<div class="zh"><span class="t">${esc(u.name)}</span>${u.head?`<span class="n">${esc(u.head.nm)}</span><span class="p">${hp(u.head)}</span>`:""}<span class="c">${u.n}명</span></div>` : "";
-    const inner=u.units.length ? (u.people.length ? dept({name:"", head:null, people:u.people, units:[], n:u.people.length},true) : "")+u.units.map(x=>dept(x,true)).join("") : dept(u,true);
+    const head=(u.name||u.head) && u.units.length ? `<div class="zh" ${dAttr(u.d)}><span class="t">${esc(u.name)}</span>${u.head?`<span class="n">${esc(u.head.nm)}</span><span class="p">${hp(u.head)}</span>`:""}<span class="c">${u.n}명</span></div>` : "";
+    const inner=u.units.length ? (u.people.length ? dept({name:"", head:null, people:u.people, units:[], n:u.people.length, d:u.d},true) : "")+u.units.map(x=>dept(x,true)).join("") : dept(u,true);
     return `<div class="oz ${u.ghost?"direct":""}" data-n="${u.n}" style="flex:${Math.max(u.n,1)} 1 0">${head}<div class="zb">${inner}</div></div>`;
   };
   const zones=R.units.slice();
-  if(R.people.length) zones.unshift({name:"", head:null, people:R.people, units:[], n:R.people.length, ghost:false});
+  if(R.people.length) zones.unshift({name:"", head:null, people:R.people, units:[], n:R.people.length, ghost:false, d:0});
   const col=state.meta.orient==="portrait";
-  return `<div class="ob"><div class="ob-chief"><div class="t">${esc(R.name)}</div><div class="n">${esc(R.head?R.head.nm:"")}</div><div class="p">${R.head?hp(R.head):""}</div></div><div class="ob-body ${col?"col":""}">${zones.map(zone).join("")}</div></div>`;
+  return `<div class="ob"><div class="ob-chief" ${dAttr(0)}><div class="t">${esc(R.name)}</div><div class="n">${esc(R.head?R.head.nm:"")}</div><div class="p">${R.head?hp(R.head):""}</div></div><div class="ob-body ${col?"col":""}">${zones.map(zone).join("")}</div></div>`;
 }
 function listHTML(){
   const R=altModel();
-  const row=(cls,r,m)=>`<div class="or ${cls} ${m&&m.s?"s-"+m.s:""}"><span class="r">${esc(r)}</span><span class="n">${esc(m?m.nm:"")}</span><span class="e">${esc(m?m.e:"")}</span><span class="m">${esc(m?m.m:"")}</span></div>`;
-  const ppl=l=>l.map(m=>row("i1",m.ti,m)).join("");
+  const row=(cls,r,m,d)=>`<div class="or ${cls} ${m&&m.s?"s-"+m.s:""}" ${dAttr(d)}><span class="r">${esc(r)}</span><span class="n">${esc(m?m.nm:"")}</span><span class="e">${esc(m?m.e:"")}</span><span class="m">${esc(m?m.m:"")}</span></div>`;
+  const ppl=l=>l.map(m=>row("i1",m.ti,m,m.d)).join("");
   const unit=(u,lv)=>{
-    if(!u.units.length) return `<div class="grp">${row(lv?"ht":"hz", u.name, u.head)}${ppl(u.people)}</div>`;   // 팀: 이름 줄에 팀장
-    const h=(u.name||u.head) ? row(lv===0?"hz":"hd", u.name+(u.head&&u.head.ti?" · "+u.head.ti:""), u.head) : "";
+    if(!u.units.length) return `<div class="grp">${row(lv?"ht":"hz", u.name, u.head, u.d)}${ppl(u.people)}</div>`;   // 팀: 이름 줄에 팀장
+    const h=(u.name||u.head) ? row(lv===0?"hz":"hd", u.name+(u.head&&u.head.ti?" · "+u.head.ti:""), u.head, u.d) : "";
     return h+ppl(u.people)+u.units.map(x=>unit(x,lv+1)).join("");
   };
-  return `<div class="ol">${row("hc", R.name, R.head)}${ppl(R.people)}${R.units.map(x=>unit(x,0)).join("")}</div>`;
+  return `<div class="ol">${row("hc", R.name, R.head, 0)}${ppl(R.people)}${R.units.map(x=>unit(x,0)).join("")}</div>`;
+}
+// 상자형·명단형: 이름을 누르면 그 줄(단계) 전체가 골라지고, 글씨 색 단추가 그 줄에 듣는다
+function altSelect(d){
+  selId=null; fontTarget={type:"row", depth:d}; clearAreaSel();
+  chartEl.querySelectorAll(".dsel").forEach(e=>e.classList.remove("dsel"));
+  chartEl.querySelectorAll(`[data-d="${d|0}"]`).forEach(e=>e.classList.add("dsel"));
+  updateCtx();
+}
+function altRowColor(d,color){
+  chartEl.querySelectorAll(`[data-d="${d|0}"]`).forEach(e=>{ if(color) e.style.setProperty("--card-pri",color); else e.style.removeProperty("--card-pri"); });
 }
 // 용지에 맞추기: 축소하지 않고 글씨 크기를 찾아 다시 흘린다(가로·세로를 다 쓴다)
 function fitAlt(){
@@ -1366,6 +1384,7 @@ function selectNode(id){
 function selectArea(type){
   selId = null;
   fontTarget = {type};
+  chartEl.querySelectorAll(".dsel").forEach(e=>e.classList.remove("dsel"));
   document.querySelectorAll(".card.sel").forEach(c=>c.classList.remove("sel"));
   clearAreaSel();
   if(type==="title") document.querySelector(".doc-header .title")?.classList.add("areasel");
@@ -1379,6 +1398,7 @@ chartEl.addEventListener("focusin", e=>{
   if(card) selectNode(card.dataset.id);
 });
 chartEl.addEventListener("click", e=>{
+  if(isAlt()){ const el=e.target.closest("[data-d]"); if(el) altSelect(+el.dataset.d); return; }
   const btn = e.target.closest("button[data-act]");
   if(btn){
     const card = e.target.closest("[data-id]");
@@ -1402,7 +1422,13 @@ function updateCtx(){
     const lbl={title:"제목", info:"주소·날짜", foot:"하단 메모"}[fontTarget.type];
     const key={title:"titleFont", info:"infoFont", foot:"footFont"}[fontTarget.type];
     const v=Math.round(((state.meta[key]||1))*100);
-    note.innerHTML = `선택: <b>${lbl}</b> · 글씨 ${v}% · 글씨 가＋/－로 조절`;
+    note.innerHTML = isAlt() ? `선택: <b>${lbl}</b> · 글씨 색을 고르세요` : `선택: <b>${lbl}</b> · 글씨 ${v}% · 글씨 가＋/－로 조절`;
+    return;
+  }
+  if(isAlt()){
+    const d=fontTarget && fontTarget.type==="row" && chartEl.querySelector(".dsel") ? fontTarget.depth : -1;
+    note.innerHTML = d<0 ? "이름을 누르면 그 단계 전체가 골라져요 · 제목·날짜·메모도 눌러서 색을 바꿀 수 있어요"
+      : `선택: <b>${d+1}번째 단계</b> 전체 · 글씨 색을 고르세요`;
     return;
   }
   if(selId && state.nodes[selId]){
@@ -1582,6 +1608,7 @@ function setTextColor(color){
     const d=(fontTarget&&fontTarget.depth)||0;
     if(!state.meta.rowColor) state.meta.rowColor={};
     if(color) state.meta.rowColor[d]=color; else delete state.meta.rowColor[d];
+    if(isAlt()){ altRowColor(d,color); save(); return; }   // 크기는 그대로라 다시 그리거나 맞출 필요 없음
     render();
     if(selId && state.nodes[selId]) selectNode(selId); else updateCtx();
   }
