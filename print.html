@@ -152,13 +152,15 @@
   .p1 .r{display:block; font-size:.62em; white-space:nowrap; overflow:hidden; min-height:1.1em;}
   .p1 .n{display:block; font-size:1.08em; font-weight:800; letter-spacing:.06em; white-space:nowrap;}
   .p1 .x{display:block; font-size:.66em; font-variant-numeric:tabular-nums; white-space:nowrap;}
+  .p1 .x.xe{font-size:1.08em; letter-spacing:-.02em; line-height:1.1;}                 /* 내선 = 이름 크기 */
+  .dh .p .xe, .zh .p .xe, .ob-chief .p .xe{font-size:1.3em;}
   .p1.lead{background:#eaf0fb;} .p1.lead .n{font-size:1.2em;}
   .oz.direct .p1.lead{background:#fbf2da;}
   .p1.s-y, .or.s-y{background:#fff2a8 !important;} .p1.s-p, .or.s-p{background:#ffd3dd !important;}
   /* 명단형: 신문처럼 여러 단으로 흘린다. 한 줄 = 직급 · 이름 · 내선 · 휴대폰 */
   .ol{height:100%; column-fill:auto; column-gap:.9em; column-rule:1px solid #9aa3ad;}
-  .or{display:grid; grid-template-columns:minmax(3.9em,1fr) 3.5em 3em 5.1em; column-gap:.35em; align-items:baseline; white-space:nowrap; padding:.06em .25em; border-bottom:1px solid #dde1e6;}
-  .or .r{font-size:.78em; overflow:hidden;} .or .n{font-weight:800; letter-spacing:.04em;} .or .e, .or .m{font-size:.86em; font-variant-numeric:tabular-nums;}
+  .or{display:grid; grid-template-columns:minmax(3.9em,1fr) 3.5em 3.5em 5.1em; column-gap:.35em; align-items:baseline; white-space:nowrap; padding:.06em .25em; border-bottom:1px solid #dde1e6;}
+  .or .r{font-size:.78em; overflow:hidden;} .or .n{font-weight:800; letter-spacing:.04em;} .or .e, .or .m{font-size:.86em; font-variant-numeric:tabular-nums;} .or .e{font-size:1em;}
   .or.hz{background:#bfe0c5; border:1px solid #111; margin-top:.35em; font-size:1.12em;} .or.hz .r{font-size:1em; font-weight:800;}
   .or.hc{background:#cfe8d3; border:1.5px solid #111; font-size:1.25em;} .or.hc .r{font-size:1em; font-weight:800;}
   .or.hd{background:#dfeee1; border:1px solid #555; border-width:1px 0; margin-top:.2em;} .or.hd .r{font-size:.95em; font-weight:800;}
@@ -296,6 +298,7 @@
   .card .body{padding:1px 1px; text-align:center;}
   .card .ti{display:block; color:var(--card-sec,#333d47); font-size:.66em; line-height:1.1; word-break:keep-all;}
   .card .nm{display:block; font-weight:800; font-size:1.18em; letter-spacing:.5px; line-height:1.12; word-break:keep-all; color:var(--card-pri,#0f1720);}
+  .card .ph .xl{font-size:1.595em; letter-spacing:-.02em; line-height:1.1;}   /* 내선 = 이름 크기(1.18 ÷ .74) */
   .card .ph{display:block; color:var(--ph-color, var(--card-sec,#333d47)); font-size:.74em; font-variant-numeric:tabular-nums; line-height:1.08; word-break:break-all; white-space:pre-line;}
   /* optional photo (headshot) inside a card */
   .card .photo{text-align:center; margin:1px 0 3px;}
@@ -1099,7 +1102,7 @@ function cardHTML(node, depth){
       ${photoHTML}
       <span class="ti" contenteditable data-field="ti" data-ph="직급">${esc(node.ti)}</span>
       <span class="nm" contenteditable data-field="nm" data-ph="이름">${esc(node.nm)}</span>
-      <span class="ph" contenteditable data-field="ph" data-ph="전화/내선">${esc(node.ph)}</span>
+      <span class="ph" contenteditable data-field="ph" data-ph="전화/내선">${phHTML(node.ph)}</span>
     </div>
   </div>`;
 }
@@ -1177,6 +1180,11 @@ function equalizeRows(){
   });
 }
 
+// 전화 칸: 첫 줄이 "(내선)"이면 이름과 같은 크기로 보이게 따로 싼다(글은 그대로라 고쳐도 됨)
+function phHTML(ph){
+  const t=String(ph||""), i=t.indexOf("\n"), a=i<0?t:t.slice(0,i);
+  return /^\(.*\)$/.test(a.trim()) ? `<span class="xl">${esc(a)}</span>${esc(i<0?"":t.slice(i))}` : esc(t);
+}
 function alignCls(n){ return n.childAlign==="l" ? "al" : n.childAlign==="r" ? "ar" : ""; }
 
 // 서무 색 범례: 그런 칸이 있을 때만 머리말 왼쪽에 보인다
@@ -1218,8 +1226,8 @@ function altModel(){
 }
 // 줄(깊이) 표시와 그 줄의 색: 눌러서 줄을 고르고(data-d), 색은 --card-pri로 물린다
 const dAttr=d=>{ const rc=safeHex(state.meta.rowColor && state.meta.rowColor[d]); return `data-d="${d|0}"${rc?` style="--card-pri:${rc}"`:""}`; };
-const p1HTML=m=>`<div class="p1 ${m.lead?"lead":""} ${m.s?"s-"+m.s:""} ${m.fav?"fav":""}" ${dAttr(m.d)}><span class="r">${esc(m.ti)}</span><span class="n">${esc(m.nm)}</span><span class="x">${esc(m.e)}</span><span class="x">${esc(m.m)}</span></div>`;
-const hp=m=>esc([m.e,m.m].filter(Boolean).join(" "));
+const p1HTML=m=>`<div class="p1 ${m.lead?"lead":""} ${m.s?"s-"+m.s:""} ${m.fav?"fav":""}" ${dAttr(m.d)}><span class="r">${esc(m.ti)}</span><span class="n">${esc(m.nm)}</span><span class="x xe">${esc(m.e)}</span><span class="x">${esc(m.m)}</span></div>`;
+const hp=m=>(m.e?`<span class="xe">${esc(m.e)}</span> `:"")+esc(m.m);
 function boxHTML(){
   const R=altModel();
   const team=(u,label)=>`<div class="otm"><div class="tl" ${dAttr(u.d)}>${esc(label)}</div><div class="ppl">${u.head?p1HTML(u.head):""}${u.people.map(p1HTML).join("")}</div></div>`;
