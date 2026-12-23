@@ -108,6 +108,12 @@
   .tb.on{background:var(--accent); color:#fff; border-color:var(--accent);}
   /* 상자형·명단형에서 듣지 않는 것(칸 고치기·배치·칸 색·글씨 단추·선택 표시)은 통째로 숨긴다 */
   body.altview #btnStack, body.altview #btnDirect, body.altview .subbar .tb-grp:not(.alt-ok), body.altview .tips{display:none !important;}
+  /* 즐겨찾기 표시(★): 단추로 켰을 때만. 칸 귀퉁이에 얹어 폭·줄바꿈을 건드리지 않는다 */
+  body.showfav .card.fav .body, body.showfav #chart.alt .p1.fav, body.showfav #chart.alt .or.fav{position:relative;}
+  body.showfav .card.fav .body::before, body.showfav #chart.alt .p1.fav::before, body.showfav #chart.alt .or.fav::before{
+    content:"★"; position:absolute; left:.12em; top:.02em; font-size:.72em; line-height:1; color:#d0021b; pointer-events:none;}
+  body.showfav #chart.alt .or.fav::before{left:0; top:.2em; font-size:.6em;}
+  body.showfav #chart.alt .zh.fav .n::before, body.showfav #chart.alt .dh.fav .n::before, body.showfav #chart.alt .ob-chief.fav .n::before{content:"★"; color:#d0021b; font-size:.7em; letter-spacing:0; margin-right:.15em; vertical-align:.15em;}
   /* 색은 세 모양이 함께 쓴다: 줄별 글씨 색(--card-pri), 전화번호 색(--ph-color) */
   #chart.alt [data-d]{color:var(--card-pri,#111); cursor:pointer;}
   #chart.alt [data-d] .r{color:var(--card-pri,#333);}
@@ -379,6 +385,7 @@
       <button class="tb" id="btnOrient" title="용지 방향 가로 ↔ 세로">⤢ 가로</button>
       <button class="tb" id="btnStack" title="차장별 묶음을 옆으로 나란히 ↔ 위아래로 쌓기" style="display:none">⇵ 상하 배치</button>
       <button class="tb" id="btnDirect" title="차장 밑이 아닌 직속 부서(예: 상임위)와 맨 위 칸을 잇는 선을 두거나 없애기" style="display:none">│ 직속 선 있음</button>
+      <button class="tb" id="btnFav" title="연락처에서 ☆로 즐겨찾기한 사람 이름 옆에 ★ 표시 — 이 PC에서만 보이는 표시라 기본은 꺼져 있어요" style="display:none">☆ 즐겨찾기 표시</button>
     </div>
 
     <div class="tb-grp">
@@ -1041,7 +1048,7 @@ function cardHTML(node, depth){
   const rc = safeHex(state.meta.rowColor && state.meta.rowColor[depth]);
   const colorStyle = rc ? `--card-pri:${rc};--card-sec:${rc};` : "";
   return `
-  <div class="card tint-${safeTint(node.tint)} tint2-${safeTint(node.tint2)} ${selId===node.id?'sel':''} ${blank?'blank':''} ${node.ghost?'ghost':''} ${depth<=2?'wide':''}" data-id="${esc(node.id)}" data-depth="${depth}" draggable="true" style="font-size:${fontFor(depth)}px;${colorStyle}">
+  <div class="card tint-${safeTint(node.tint)} tint2-${safeTint(node.tint2)} ${selId===node.id?'sel':''} ${blank?'blank':''} ${node.ghost?'ghost':''} ${node.fav?'fav':''} ${depth<=2?'wide':''}" data-id="${esc(node.id)}" data-depth="${depth}" draggable="true" style="font-size:${fontFor(depth)}px;${colorStyle}">
     <div class="ctrls">
       <button data-act="addChild" title="하위 추가">＋</button>
       <button data-act="addSibling" title="형제 추가">↳</button>
@@ -1162,7 +1169,7 @@ function altModel(){
   const phone=n=>{ const a=String(n.ph||"").split("\n").map(x=>x.trim()).filter(Boolean);
     const e=a.find(x=>/^\(.*\)$/.test(x))||"", m=a.find(x=>x!==e)||""; return {e, m}; };
   // d = 선 그림에서의 줄(깊이). 줄별 글씨 색(meta.rowColor)을 세 모양이 함께 쓴다
-  const person=(n,lead,d)=>Object.assign({ti:n.ti||"", nm:n.nm||"", s:n.tint2==="y"||n.tint2==="p" ? n.tint2 : "", lead:!!lead, d}, phone(n));
+  const person=(n,lead,d)=>Object.assign({ti:n.ti||"", nm:n.nm||"", s:n.tint2==="y"||n.tint2==="p" ? n.tint2 : "", lead:!!lead, d, fav:!!n.fav}, phone(n));
   const walk=n=>{
     const d=depthOf(n.id);   // 묶음의 책임자는 그 줄, 그 밑 사람은 모두 바로 아랫줄로 본다(선 그림에서 세로로 쌓인 사람도 한 단계)
     const u={name:n.dept||"", head:n.nm ? person(n,true,d) : null, people:[], units:[], ghost:!!n.ghost, d};
@@ -1179,7 +1186,7 @@ function altModel(){
 }
 // 줄(깊이) 표시와 그 줄의 색: 눌러서 줄을 고르고(data-d), 색은 --card-pri로 물린다
 const dAttr=d=>{ const rc=safeHex(state.meta.rowColor && state.meta.rowColor[d]); return `data-d="${d|0}"${rc?` style="--card-pri:${rc}"`:""}`; };
-const p1HTML=m=>`<div class="p1 ${m.lead?"lead":""} ${m.s?"s-"+m.s:""}" ${dAttr(m.d)}><span class="r">${esc(m.ti)}</span><span class="n">${esc(m.nm)}</span><span class="x">${esc(m.e)}</span><span class="x">${esc(m.m)}</span></div>`;
+const p1HTML=m=>`<div class="p1 ${m.lead?"lead":""} ${m.s?"s-"+m.s:""} ${m.fav?"fav":""}" ${dAttr(m.d)}><span class="r">${esc(m.ti)}</span><span class="n">${esc(m.nm)}</span><span class="x">${esc(m.e)}</span><span class="x">${esc(m.m)}</span></div>`;
 const hp=m=>esc([m.e,m.m].filter(Boolean).join(" "));
 function boxHTML(){
   const R=altModel();
@@ -1189,21 +1196,21 @@ function boxHTML(){
   const dept=(u,top)=>{
     if(!u.units.length) return top ? `<div class="od" style="${basis(u.n)}"><div class="db">${team(u,u.name)}</div></div>` : team(u,u.name);
     const direct=u.people.length ? team({head:null, people:u.people, d:u.d},"") : "";
-    return `<div class="od" ${top?`style="${basis(u.n)}"`:""}><div class="dh" ${dAttr(u.d)}><span class="t">${esc(u.name)}</span>${u.head?`<span class="n">${esc(u.head.nm)}</span><span class="p">${hp(u.head)}</span>`:""}<span class="c">${u.n}명</span></div><div class="db">${direct}${u.units.map(x=>dept(x,false)).join("")}</div></div>`;
+    return `<div class="od" ${top?`style="${basis(u.n)}"`:""}><div class="dh ${u.head&&u.head.fav?"fav":""}" ${dAttr(u.d)}><span class="t">${esc(u.name)}</span>${u.head?`<span class="n">${esc(u.head.nm)}</span><span class="p">${hp(u.head)}</span>`:""}<span class="c">${u.n}명</span></div><div class="db">${direct}${u.units.map(x=>dept(x,false)).join("")}</div></div>`;
   };
   const zone=u=>{
-    const head=(u.name||u.head) && u.units.length ? `<div class="zh" ${dAttr(u.d)}><span class="t">${esc(u.name)}</span>${u.head?`<span class="n">${esc(u.head.nm)}</span><span class="p">${hp(u.head)}</span>`:""}<span class="c">${u.n}명</span></div>` : "";
+    const head=(u.name||u.head) && u.units.length ? `<div class="zh ${u.head&&u.head.fav?"fav":""}" ${dAttr(u.d)}><span class="t">${esc(u.name)}</span>${u.head?`<span class="n">${esc(u.head.nm)}</span><span class="p">${hp(u.head)}</span>`:""}<span class="c">${u.n}명</span></div>` : "";
     const inner=u.units.length ? (u.people.length ? dept({name:"", head:null, people:u.people, units:[], n:u.people.length, d:u.d},true) : "")+u.units.map(x=>dept(x,true)).join("") : dept(u,true);
     return `<div class="oz ${u.ghost?"direct":""}" data-n="${u.n}" style="flex:${Math.max(u.n,1)} 1 0">${head}<div class="zb">${inner}</div></div>`;
   };
   const zones=R.units.slice();
   if(R.people.length) zones.unshift({name:"", head:null, people:R.people, units:[], n:R.people.length, ghost:false, d:0});
   const col=state.meta.orient==="portrait";
-  return `<div class="ob"><div class="ob-chief" ${dAttr(0)}><div class="t">${esc(R.name)}</div><div class="n">${esc(R.head?R.head.nm:"")}</div><div class="p">${R.head?hp(R.head):""}</div></div><div class="ob-body ${col?"col":""}">${zones.map(zone).join("")}</div></div>`;
+  return `<div class="ob"><div class="ob-chief ${R.head&&R.head.fav?"fav":""}" ${dAttr(0)}><div class="t">${esc(R.name)}</div><div class="n">${esc(R.head?R.head.nm:"")}</div><div class="p">${R.head?hp(R.head):""}</div></div><div class="ob-body ${col?"col":""}">${zones.map(zone).join("")}</div></div>`;
 }
 function listHTML(){
   const R=altModel();
-  const row=(cls,r,m,d)=>`<div class="or ${cls} ${m&&m.s?"s-"+m.s:""}" ${dAttr(d)}><span class="r">${esc(r)}</span><span class="n">${esc(m?m.nm:"")}</span><span class="e">${esc(m?m.e:"")}</span><span class="m">${esc(m?m.m:"")}</span></div>`;
+  const row=(cls,r,m,d)=>`<div class="or ${cls} ${m&&m.s?"s-"+m.s:""} ${m&&m.fav?"fav":""}" ${dAttr(d)}><span class="r">${esc(r)}</span><span class="n">${esc(m?m.nm:"")}</span><span class="e">${esc(m?m.e:"")}</span><span class="m">${esc(m?m.m:"")}</span></div>`;
   const ppl=l=>l.map(m=>row("i1",m.ti,m,m.d)).join("");
   const unit=(u,lv)=>{
     if(!u.units.length) return `<div class="grp">${row(lv?"ht":"hz", u.name, u.head, u.d)}${ppl(u.people)}</div>`;   // 팀: 이름 줄에 팀장
@@ -2000,11 +2007,14 @@ function fromDirectory(saved, stackPref, rowsPref){
   company=c(company)||"조직도";
 
   const nodes={}; const add=n=>{ nodes[n.id]=n; return n; };
+  // 연락처의 즐겨찾기(이름|전화숫자 — index.html의 memKey와 같은 규칙). 표시는 "즐겨찾기 표시" 단추를 켰을 때만 보인다
+  let favs=new Set(); try{ const v=JSON.parse(localStorage.getItem("grooveplay_fav_v1")||"[]"); if(Array.isArray(v)) favs=new Set(v.filter(x=>typeof x==="string")); }catch(_){}
+  const mark=(n,m)=>{ if(favs.size && favs.has(String(m.name||"").trim()+"|"+String(m.mobile||m.ext||"").replace(/[^0-9]/g,""))) n.fav=true; return n; };
   const person=(parent,m)=>{ const n=add(newNode({parent:parent.id, ti:c(m.rank), nm:c(m.name), ph:phone(m)}));
-    if(m.seomu) n.tint2=seomuTint(m);
+    if(m.seomu) n.tint2=seomuTint(m); mark(n,m);
     parent.children.push(n.id); };
   // 책임자를 칸 머리에 올린다. 직급이 칸 이름과 같으면(예: 의사담당관) 중복 표기하지 않음
-  const setHead=(node,m)=>{ node.nm=c(m.name); node.ph=phone(m); if(m.seomu) node.tint2=seomuTint(m);
+  const setHead=(node,m)=>{ mark(node,m); node.nm=c(m.name); node.ph=phone(m); if(m.seomu) node.tint2=seomuTint(m);
     const r=c(m.rank); node.ti = (r && r!==node.dept) ? r : ""; };
 
   const root=add(newNode({dept:company, tint:"g", childLayout:"h"}));
@@ -2013,7 +2023,7 @@ function fromDirectory(saved, stackPref, rowsPref){
   const column=(parent,list)=>{
     if(!list.length) return;
     const top=add(newNode({parent:parent.id, ti:c(list[0].rank), nm:c(list[0].name), ph:phone(list[0]), childLayout:"v"}));
-    if(list[0].seomu) top.tint2=seomuTint(list[0]);
+    if(list[0].seomu) top.tint2=seomuTint(list[0]); mark(top,list[0]);
     parent.children.push(top.id);
     list.slice(1).forEach(m=>person(top,m));
   };
@@ -2038,7 +2048,7 @@ function fromDirectory(saved, stackPref, rowsPref){
   const unders=new Map();   // 직함(예: 제1사무차장) → 그 사람의 칸. 부서의 "소속"이 여기에 매달린다
   const under=new Map();    // 칸 → 그 아래 인원수
   const titleCard=(parent,m,label)=>{ const n=add(newNode({parent:parent.id, dept:label||c(m.rank), nm:c(m.name), ph:phone(m), tint:"g", childLayout:"h"}));
-    parent.children.push(n.id); return n; };
+    mark(n,m); parent.children.push(n.id); return n; };
   // pick(팀명, 인원) → 그 팀이 매달릴 칸
   const flatTeams=(x,pick)=>x.teams.forEach((list,tname)=>{
     const {tn,rest}=teamNode(pick(tname,list),tname,list,"a");
@@ -2057,7 +2067,7 @@ function fromDirectory(saved, stackPref, rowsPref){
     const h=exec.direct.find(isHead)||exec.direct[0];
     const single=exec.direct.length===1 && !HEAD_RANK.test(c(h.rank));
     root.dept=(single ? c(exec.d.dept) : c(h.rank))||c(exec.d.dept)||company;
-    root.nm=c(h.name); root.ph=phone(h); root.flr=c(exec.d.floor);
+    mark(root,h); root.nm=c(h.name); root.ph=phone(h); root.flr=c(exec.d.floor);
     exec.direct.forEach(m=>{ if(m===h) return;
       const n=titleCard(root,m), k=c(m.rank);
       if(k && !unders.has(k)) unders.set(k,n); });
@@ -2216,6 +2226,13 @@ function fromDirectory(saved, stackPref, rowsPref){
   if(!state.footer) state.footer=[];
   document.getElementById("btnPaper").textContent="📄 "+(state.meta.paper||"A4");
   document.getElementById("btnOrient").textContent=(state.meta.orient==="portrait")?"⤢ 세로":"⤢ 가로";
+  // 즐겨찾기 표시: 켜고 끄기는 이 PC에만 남긴다(백업·공유에 싣지 않음)
+  { const fb=document.getElementById("btnFav"), FK="grooveplay_printfav_v1";
+    const has=Object.values(state.nodes).some(n=>n && n.fav);
+    const set=on=>{ document.body.classList.toggle("showfav",on); fb.classList.toggle("on",on); fb.textContent=(on?"★":"☆")+" 즐겨찾기 표시"; };
+    let on=false; try{ on=localStorage.getItem(FK)==="on"; }catch(_){}
+    if(has){ fb.style.display=""; set(on);
+      fb.addEventListener("click",()=>{ on=!on; set(on); try{ localStorage.setItem(FK, on?"on":"off"); }catch(_){} }); } }
   // 모양 고르기: 선 그림 ↔ 상자형 ↔ 명단형 (다시 열어 새로 그린다)
   document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click", async ()=>{
     if(b.dataset.view===viewMode()) return;
