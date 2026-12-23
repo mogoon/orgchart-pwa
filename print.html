@@ -1145,7 +1145,16 @@ function alignHeads(){
     list.forEach(h=>{ if(h.classList.contains("empty")) h.classList.add("keep"); h.style.minHeight=max+"px"; });
   });
 }
+// 위 줄일수록 칸이 넓게: 차장 칸은 가장 넓은 담당관 칸보다, 맨 위 칸은 가장 넓은 차장 칸보다 넓다
+function widenRoot(){
+  const cards=d=>[...chartEl.querySelectorAll('.card[data-depth="'+d+'"]:not(.ghost)')];
+  [0,1].forEach(d=>cards(d).forEach(c=>{ c.style.minWidth=""; }));
+  const maxW=d=>Math.max(0, ...cards(d).map(c=>c.offsetWidth));
+  const w2=maxW(2); if(w2) cards(1).forEach(c=>{ c.style.minWidth=Math.round(w2*1.12)+"px"; });
+  const w1=maxW(1); if(w1) cards(0).forEach(c=>{ c.style.minWidth=Math.round(w1*1.2)+"px"; });
+}
 function equalizeRows(){
+  widenRoot();
   alignHeads();
   fixNoLine();
   const cards=[...chartEl.querySelectorAll(".card")];
@@ -2575,9 +2584,10 @@ function fromDirectory(saved, stackPref, rowsPref){
 (async function init(){
   const saved = await load();
   let gen = fromDirectory(saved);
-  // 용지에 가장 크게 들어가는 배치를 고른다: 상하 배치는 묶음을 2~3단으로 나누는 모든 경우를 그려 재 보고,
-  // 배치를 따로 고르지 않았으면 좌우 배치도 함께 견준다
-  if(gen && gen.canStack && gen.meta.stack!=="off"){
+  // 상하 배치일 때: 묶음을 2~3단으로 나누는 모든 경우를 그려 재 보고 용지에 가장 크게 들어가는 나눔을 고른다.
+  // 직속 묶음(상임위 등)만 따로 맨 아랫단에 두는 나눔을 조금 우대한다(차장들은 윗단, 상임위는 아랫단).
+  // 좌우/상하 자체는 재지 않는다 — 인원이 많으면 상하가 기본이고, 단추로 고른 값이 우선이다
+  if(gen && gen.stack){
     const measure=g=>{ state=g; pageRule(); render(); layoutPage();
       return parseFloat((fitEl.style.transform.match(/scale\(([\d.]+)\)/)||[0,0])[1])||0; };
     try{
@@ -2588,8 +2598,9 @@ function fromDirectory(saved, stackPref, rowsPref){
       };
       for(let r=2; r<=Math.min(n,3); r++) parts(0,r,[]);
       let best=null, bs=0;
-      cands.forEach(rows=>{ const g=fromDirectory(saved,"on",rows), sc=measure(g); if(sc>bs){ bs=sc; best=g; } });
-      if(gen.meta.stack!=="on"){ const flat=fromDirectory(saved,"off"); if(measure(flat)*1.02>=bs) best=flat; }
+      cands.forEach(rows=>{ const g=fromDirectory(saved,"on",rows);
+        const last=rows[rows.length-1], lone=g.canNoLine && last[1]-last[0]===1;   // 마지막 단에 직속 묶음 하나만
+        const sc=measure(g)*(lone?1.08:1); if(sc>bs){ bs=sc; best=g; } });
       if(best) gen=best;
     }catch(_){ }
   }
