@@ -291,6 +291,14 @@
   .card.tint2-p .body{background:#ffd3dd;}
   /* 서무 표시 끔(meta.seomuShow="off"): 서무 배경색과 범례를 감춘다 */
   body.noseomu .card.tint2-y .body, body.noseomu .card.tint2-p .body{background:none;}
+  /* 골라서 인쇄: 고르는 동안에만 보이는 표시(인쇄 전에 고르기를 끝낸다) */
+  body:not(.altview) .pick-ui{display:none !important;}
+  body.picking #chart.alt [data-k], body.picking #chart.alt [data-u]{cursor:pointer;}
+  body.picking #chart.alt :is(.p1,.or.i1)[data-k]:not(.pk){opacity:.38;}
+  body.picking #chart.alt :is(.p1,.or.i1).pk{box-shadow:inset 0 0 0 2px #1a6fe0;}
+  body.picking #chart.alt :is(.zh,.dh,.ob-chief,.or.hz,.or.hd,.or.ht,.or.hc)[data-k]:not(.pk) :is(.n,.p,.e,.m){opacity:.3;}
+  body.picking #chart.alt :is(.zh,.dh,.ob-chief,.or.hz,.or.hd,.or.ht,.or.hc).pk .n{box-shadow:0 0 0 2px #1a6fe0;}
+  body.picking #chart.alt [data-u]:hover{text-decoration:underline;}
   body.noseomu .p1.s-y, body.noseomu .p1.s-p, body.noseomu .or.s-y, body.noseomu .or.s-p{background:transparent !important;}
   body.noseomu .doc-header .legend{display:none;}
   .doc-header .legend{position:absolute; left:0; top:4px; display:flex; gap:8px; font-size:calc(12px*var(--info-fs,1)*var(--hk,1)); color:var(--ink);}
@@ -436,6 +444,10 @@
       <button class="tb" data-view="tree" title="선으로 이은 기구표(칸을 직접 고칠 수 있음)">선 그림</button>
       <button class="tb" data-view="box" title="상자 안에 소속을 담아 한 장을 꽉 채움 — 사람은 옆으로 흐름">상자형</button>
       <button class="tb" data-view="list" title="부서 → 팀 → 사람을 한 줄씩 여러 단으로 — 가장 촘촘함">명단형</button>
+      <button class="tb pick-ui" id="btnPick" title="상자형·명단형에서 인쇄할 사람만 고릅니다. 사람을 누르면 체크, 부서·팀 이름을 누르면 그 묶음 전체가 체크됩니다. 고른 목록은 이 PC에만 남습니다">☑ 사람 고르기</button>
+      <button class="tb pick-ui" id="btnPickFav" title="연락처에서 즐겨찾기한 사람을 한 번에 체크" style="display:none">★ 즐겨찾기 넣기</button>
+      <button class="tb pick-ui" id="btnPickClear" title="체크를 모두 풉니다" style="display:none">모두 풀기</button>
+      <button class="tb pick-ui" id="btnPickOnly" title="고른 사람만 보여 더 크게 인쇄 ↔ 전체 보기" style="display:none">고른 사람만</button>
     </div>
 
     <span class="tb-spacer"></span>
@@ -1213,29 +1225,62 @@ const VIEWS=["tree","box","list"];
 let treeReady=true;   // 선 그림의 단 나눔을 지금 용지에 맞춰 재 두었는가
 function viewMode(){ const v=state && state.meta && state.meta.view; return VIEWS.includes(v) ? v : "tree"; }
 function isAlt(){ return viewMode()!=="tree"; }
+/* ===== 골라서 인쇄(상자형·명단형) =====
+   고른 사람만 남기면 글씨가 용지에 맞춰 저절로 커진다. 고른 목록·켬 여부는 이 PC에만 남긴다(백업·공유에 싣지 않음). */
+const PICK_KEY="grooveplay_printpick_v1";
+let picks=new Set(), pickOnly=false, picking=false, pickUnits=[], pickPeople=[], altFiltered=false;
+try{ const v=JSON.parse(localStorage.getItem(PICK_KEY)||"null"); if(v && Array.isArray(v.keys)){ picks=new Set(v.keys.filter(k=>typeof k==="string").slice(0,2000)); pickOnly=!!v.on; } }catch(_){}
+const pickKey=n=>String(n.nm||"").trim()+"|"+String(n.ph||"").replace(/[^0-9]/g,"");
+const pickLive=()=>pickPeople.filter(p=>picks.has(p.k)).length;
+function pickSave(){ try{ if(picks.size) localStorage.setItem(PICK_KEY, JSON.stringify({on:pickOnly, keys:[...picks]})); else localStorage.removeItem(PICK_KEY); }catch(_){} }
+function pickPrune(u){
+  if(u.head && !picks.has(u.head.k)) u.head=null;
+  u.people=u.people.filter(p=>picks.has(p.k));
+  u.units=u.units.filter(x=>pickPrune(x).n>0);
+  u.n=(u.head?1:0)+u.people.length+u.units.reduce((a,x)=>a+x.n,0);
+  return u;
+}
+const unitKeys=u=>(u.head?[u.head.k]:[]).concat(u.people.map(p=>p.k), ...u.units.map(unitKeys));
+const kAttr=m=>m ? ` data-k="${esc(m.k)}"` : "";
+const uAttr=u=>u && u.uid!=null ? ` data-u="${u.uid}"` : "";
+function pickUI(){
+  const n=pickLive(), g=id=>document.getElementById(id), show=(id,on)=>{ const b=g(id); if(b) b.style.display=on?"":"none"; };
+  const b=g("btnPick"); if(!b) return;
+  b.textContent=picking ? "✔ 고르기 끝 ("+n+"명)" : "☑ 사람 고르기"; b.classList.toggle("on",picking);
+  show("btnPickFav", picking && pickPeople.some(p=>p.fav)); show("btnPickClear", picking && n>0);
+  show("btnPickOnly", !picking && n>0);
+  const o=g("btnPickOnly"); o.textContent=pickOnly ? "고른 사람만 "+n+"명 ✓" : "고른 사람만 보기"; o.classList.toggle("on",pickOnly && n>0);
+}
+function pickMark(){ chartEl.querySelectorAll("[data-k]").forEach(e=>e.classList.toggle("pk", picks.has(e.dataset.k))); pickUI(); pickSave(); }
+function pickRedraw(){ if(!isAlt()) return; delete chartEl.dataset.fit; render(); }
+function pickDone(){ if(!picking) return; picking=false; pickOnly=pickLive()>0; pickSave(); pickRedraw(); }
 function altModel(){
+  pickUnits=[]; pickPeople=[];
   const N=state.nodes, isUnit=n=>!!(n && (n.dept || n.ghost || n.row));
   const phone=n=>{ const a=String(n.ph||"").split("\n").map(x=>x.trim()).filter(Boolean);
     const e=a.find(x=>/^\(.*\)$/.test(x))||"", m=a.find(x=>x!==e)||""; return {e, m}; };
   // d = 선 그림에서의 줄(깊이). 줄별 글씨 색(meta.rowColor)을 세 모양이 함께 쓴다
-  const person=(n,lead,d)=>Object.assign({ti:n.ti||"", nm:n.nm||"", s:n.tint2==="y"||n.tint2==="p" ? n.tint2 : "", lead:!!lead, d, fav:!!n.fav}, phone(n));
+  const person=(n,lead,d)=>Object.assign({ti:n.ti||"", nm:n.nm||"", s:n.tint2==="y"||n.tint2==="p" ? n.tint2 : "", lead:!!lead, d, fav:!!n.fav, k:pickKey(n), pk:picks.has(pickKey(n))}, phone(n));
   const walk=n=>{
     const d=depthOf(n.id);   // 묶음의 책임자는 그 줄, 그 밑 사람은 모두 바로 아랫줄로 본다(선 그림에서 세로로 쌓인 사람도 한 단계)
-    const u={name:n.dept||"", head:n.nm ? person(n,true,d) : null, people:[], units:[], ghost:!!n.ghost, d};
+    const u={name:n.dept||"", head:n.nm ? person(n,true,d) : null, people:[], units:[], ghost:!!n.ghost, d, uid:pickUnits.length};
+    pickUnits.push(u); if(u.head) pickPeople.push(u.head);
     const eat=id=>{ const c=N[id]; if(!c) return;
       if(c.row){ (c.children||[]).forEach(eat); return; }
       if(isUnit(c)){ u.units.push(walk(c)); return; }
-      if(c.nm || c.ti || c.ph) u.people.push(person(c,false,d+1));
+      if(c.nm || c.ti || c.ph){ const p=person(c,false,d+1); u.people.push(p); pickPeople.push(p); }
       (c.children||[]).forEach(eat); };
     (n.children||[]).forEach(eat);
     u.n=(u.head?1:0)+u.people.length+u.units.reduce((a,x)=>a+x.n,0);
     return u;
   };
-  return walk(N[state.rootId]);
+  const R=walk(N[state.rootId]);
+  altFiltered=pickOnly && !picking && pickLive()>0;
+  return altFiltered ? pickPrune(R) : R;
 }
 // 줄(깊이) 표시와 그 줄의 색: 눌러서 줄을 고르고(data-d), 색은 --card-pri로 물린다
 const dAttr=d=>{ const rc=safeHex(state.meta.rowColor && state.meta.rowColor[d]); return `data-d="${d|0}"${rc?` style="--card-pri:${rc}"`:""}`; };
-const p1HTML=m=>`<div class="p1 ${m.lead?"lead":""} ${m.s?"s-"+m.s:""} ${m.fav?"fav":""}" ${dAttr(m.d)}><span class="r">${esc(m.ti)}</span><span class="n">${esc(m.nm)}</span><span class="x xe">${esc(m.e)}</span><span class="x">${esc(m.m)}</span></div>`;
+const p1HTML=m=>`<div class="p1 ${m.lead?"lead":""} ${m.s?"s-"+m.s:""} ${m.fav?"fav":""} ${m.pk?"pk":""}" ${dAttr(m.d)}${kAttr(m)}><span class="r">${esc(m.ti)}</span><span class="n">${esc(m.nm)}</span><span class="x xe">${esc(m.e)}</span><span class="x">${esc(m.m)}</span></div>`;
 const hp=m=>(m.e?`<span class="xe">${esc(m.e)}</span> `:"")+esc(m.m);
 // 상자형 메모 영역의 속: 메모를 k줄로 나눠(순서대로, 줄 수가 고르게) 나란히 세운다
 function memoCols(k){
@@ -1248,16 +1293,16 @@ function memoCols(k){
 }
 function boxHTML(){
   const R=altModel();
-  const team=(u,label)=>`<div class="otm"><div class="tl" ${dAttr(u.d)}>${esc(label)}</div><div class="ppl">${u.head?p1HTML(u.head):""}${u.people.map(p1HTML).join("")}</div></div>`;
+  const team=(u,label)=>`<div class="otm"><div class="tl" ${dAttr(u.d)}${uAttr(u)}>${esc(label)}</div><div class="ppl">${u.head?p1HTML(u.head):""}${u.people.map(p1HTML).join("")}</div></div>`;
   const basis=n=>`flex:${Math.max(n,1)} 1 ${Math.max(14, Math.round(Math.sqrt(n)*4.6))}em`;
   // 묶음 안에 묶음이 없으면 팀 한 줄, 있으면 머리띠 달린 상자
   const dept=(u,top)=>{
     if(!u.units.length) return top ? `<div class="od" style="${basis(u.n)}"><div class="db">${team(u,u.name)}</div></div>` : team(u,u.name);
     const direct=u.people.length ? team({head:null, people:u.people, d:u.d},"") : "";
-    return `<div class="od" ${top?`style="${basis(u.n)}"`:""}><div class="dh ${u.head&&u.head.fav?"fav":""}" ${dAttr(u.d)}><span class="t">${esc(u.name)}</span>${u.head?`<span class="n">${esc(u.head.nm)}</span><span class="p">${hp(u.head)}</span>`:""}<span class="c">${u.n}명</span></div><div class="db">${direct}${u.units.map(x=>dept(x,false)).join("")}</div></div>`;
+    return `<div class="od" ${top?`style="${basis(u.n)}"`:""}><div class="dh ${u.head&&u.head.fav?"fav":""} ${u.head&&u.head.pk?"pk":""}" ${dAttr(u.d)}${kAttr(u.head)}><span class="t"${uAttr(u)}>${esc(u.name)}</span>${u.head?`<span class="n">${esc(u.head.nm)}</span><span class="p">${hp(u.head)}</span>`:""}<span class="c">${u.n}명</span></div><div class="db">${direct}${u.units.map(x=>dept(x,false)).join("")}</div></div>`;
   };
   const zone=u=>{
-    const head=(u.name||u.head) && u.units.length ? `<div class="zh ${u.head&&u.head.fav?"fav":""}" ${dAttr(u.d)}><span class="t">${esc(u.name)}</span>${u.head?`<span class="n">${esc(u.head.nm)}</span><span class="p">${hp(u.head)}</span>`:""}<span class="c">${u.n}명</span></div>` : "";
+    const head=(u.name||u.head) && u.units.length ? `<div class="zh ${u.head&&u.head.fav?"fav":""} ${u.head&&u.head.pk?"pk":""}" ${dAttr(u.d)}${kAttr(u.head)}><span class="t"${uAttr(u)}>${esc(u.name)}</span>${u.head?`<span class="n">${esc(u.head.nm)}</span><span class="p">${hp(u.head)}</span>`:""}<span class="c">${u.n}명</span></div>` : "";
     const inner=u.units.length ? (u.people.length ? dept({name:"", head:null, people:u.people, units:[], n:u.people.length, d:u.d},true) : "")+u.units.map(x=>dept(x,true)).join("") : dept(u,true);
     return `<div class="oz ${u.ghost?"direct":""}" data-n="${u.n}" style="flex:${Math.max(u.n,1)} 1 0">${head}<div class="zb">${inner}</div></div>`;
   };
@@ -1267,20 +1312,20 @@ function boxHTML(){
   // 메모는 맨 끝 영역 하나로 흘려 넣는다(글씨는 다른 칸과 함께 맞춰짐)
   // 메모는 맨 끝 영역 하나: 메모마다 한 단으로 쓰고, 몇 줄로 나란히 세울지는 fitAlt가 재 본다
   const mz=memoData(true).length ? `<div class="oz memo"><div class="zh"><span class="t">메모</span></div><div class="zb">${memoCols(1)}</div></div>` : "";
-  return `<div class="ob"><div class="ob-chief ${R.head&&R.head.fav?"fav":""}" ${dAttr(0)}><div class="t">${esc(R.name)}</div><div class="n">${esc(R.head?R.head.nm:"")}</div><div class="p">${R.head?hp(R.head):""}</div></div><div class="ob-body ${col?"col":""}">${zones.map(zone).join("")}${mz}</div></div>`;
+  return `<div class="ob"><div class="ob-chief ${R.head&&R.head.fav?"fav":""} ${R.head&&R.head.pk?"pk":""}" ${dAttr(0)}${kAttr(R.head)}><div class="t"${uAttr(R)}>${esc(R.name)}</div><div class="n">${esc(R.head?R.head.nm:"")}</div><div class="p">${R.head?hp(R.head):""}</div></div><div class="ob-body ${col?"col":""}">${zones.map(zone).join("")}${mz}</div></div>`;
 }
 function listHTML(){
   const R=altModel();
-  const row=(cls,r,m,d)=>`<div class="or ${cls} ${m&&m.s?"s-"+m.s:""} ${m&&m.fav?"fav":""}" ${dAttr(d)}><span class="r">${esc(r)}</span><span class="n">${esc(m?m.nm:"")}</span><span class="e">${esc(m?m.e:"")}</span><span class="m">${esc(m?m.m:"")}</span></div>`;
+  const row=(cls,r,m,d,u)=>`<div class="or ${cls} ${m&&m.s?"s-"+m.s:""} ${m&&m.fav?"fav":""} ${m&&m.pk?"pk":""}" ${dAttr(d)}${kAttr(m)}><span class="r"${uAttr(u)}>${esc(r)}</span><span class="n">${esc(m?m.nm:"")}</span><span class="e">${esc(m?m.e:"")}</span><span class="m">${esc(m?m.m:"")}</span></div>`;
   const ppl=l=>l.map(m=>row("i1",m.ti,m,m.d)).join("");
   const unit=(u,lv)=>{
-    if(!u.units.length) return `<div class="grp">${row(lv?"ht":"hz", u.name, u.head, u.d)}${ppl(u.people)}</div>`;   // 팀: 이름 줄에 팀장
-    const h=(u.name||u.head) ? row(lv===0?"hz":"hd", u.name+(u.head&&u.head.ti?" · "+u.head.ti:""), u.head, u.d) : "";
+    if(!u.units.length) return `<div class="grp">${row(lv?"ht":"hz", u.name, u.head, u.d, u)}${ppl(u.people)}</div>`;   // 팀: 이름 줄에 팀장
+    const h=(u.name||u.head) ? row(lv===0?"hz":"hd", u.name+(u.head&&u.head.ti?" · "+u.head.ti:""), u.head, u.d, u) : "";
     return h+ppl(u.people)+u.units.map(x=>unit(x,lv+1)).join("");
   };
   const memos=memoData(true).map(m=>`<div class="grp amemo"><div class="or am am-t"><span class="a">${esc(m.title||"메모")}</span></div>${
     m.items ? m.items.map(it=>`<div class="or am ${it.tel?"":"sub"}"><span class="a">${esc(it.name)}</span><span class="t">${esc(it.tel)}</span></div>`).join("") : `<div class="am-x">${esc(m.text)}</div>`}</div>`).join("");
-  return `<div class="ol">${row("hc", R.name, R.head, 0)}${ppl(R.people)}${R.units.map(x=>unit(x,0)).join("")}${memos}</div>`;
+  return `<div class="ol">${row("hc", R.name, R.head, 0, R)}${ppl(R.people)}${R.units.map(x=>unit(x,0)).join("")}${memos}</div>`;
 }
 // 상자형·명단형: 이름을 누르면 그 줄(단계) 전체가 골라지고, 글씨 색 단추가 그 줄에 듣는다
 function altSelect(d){
@@ -1301,7 +1346,7 @@ function fitAlt(){
   fitEl.style.transform="none"; fitEl.style.minHeight="0";
   fitEl.style.width=(w-2*padPx)+"px"; fitEl.style.height=(h-2*padPx)+"px";
   // lo는 "들어간다고 아는 크기"(없으면 2), hi는 "안 들어간다고 보는 크기". 0.05px까지만 좁힌다
-  const search=(fits,lo,hi)=>{ lo=lo||2; hi=hi||22; while(hi-lo>.05){ const mid=(lo+hi)/2; chartEl.style.fontSize=mid+"px"; if(fits()) lo=mid; else hi=mid; } return lo; };
+  const search=(fits,lo,hi)=>{ lo=lo||2; hi=hi||(altFiltered?60:22); while(hi-lo>.05){ const mid=(lo+hi)/2; chartEl.style.fontSize=mid+"px"; if(fits()) lo=mid; else hi=mid; } return lo; };
   const at=(f,fits)=>{ chartEl.style.fontSize=f+"px"; return fits(); };
   if(viewMode()==="box"){
     const body=chartEl.querySelector(".ob-body"), zs=[...chartEl.querySelectorAll(".oz")];
@@ -1334,7 +1379,7 @@ function fitAlt(){
     const ol=chartEl.querySelector(".ol"), rows=[...ol.querySelectorAll(".or")];
     const fits=()=>ol.scrollWidth<=ol.clientWidth+1 && chartEl.scrollHeight<=chartEl.clientHeight+1 && rows.every(r=>r.scrollWidth<=r.clientWidth+1);
     let best=0, bn=3;
-    for(let n=2;n<=10;n++){ ol.style.columnCount=n;
+    for(let n=altFiltered?1:2;n<=10;n++){ ol.style.columnCount=n;
       if(best && !at(best*1.01,fits)) continue;      // 지금 최고보다 못한 단 수는 한 번만 보고 넘어간다
       const f=best ? search(fits,best*1.01,best*1.6) : search(fits); if(f>best+.01){ best=f; bn=n; } }
     ol.style.columnCount=bn; chartEl.style.fontSize=best+"px";
@@ -1349,6 +1394,8 @@ document.getElementById("fit").addEventListener("input", ()=>{ if(!isAlt()) retu
   altRefitT=setTimeout(()=>{ delete chartEl.dataset.fit; fitAlt(); }, 350); });
 function render(){
   document.body.classList.toggle("altview", isAlt());
+  if(!isAlt()) picking=false;
+  document.body.classList.toggle("picking", picking);
   document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("on", b.dataset.view===viewMode()));
   if(isAlt()){
     selId=null; renderLegend();
@@ -1356,7 +1403,7 @@ function render(){
     chartEl.innerHTML = viewMode()==="box" ? boxHTML() : listHTML();
     renderFootMeta();
     applyMetaFonts();
-    fitAlt();
+    fitAlt(); pickUI();
     return;
   }
   if(chartEl.classList.contains("alt")){ chartEl.className="chart"; chartEl.style.fontSize=""; delete chartEl.dataset.fit; fitEl.style.width=""; fitEl.style.height=""; }
@@ -1506,6 +1553,13 @@ document.getElementById("btnPhBold").addEventListener("click", ()=>{
   if(state.meta.phBold==="on") delete state.meta.phBold; else state.meta.phBold="on";
   delete chartEl.dataset.fit; render(); if(!isAlt()){ fitContent(); if(selId) selectNode(selId); } save();
 });
+// 골라서 인쇄 단추들
+document.getElementById("btnPick").addEventListener("click", ()=>{
+  if(picking){ pickDone(); return; }
+  picking=true; pickRedraw(); });
+document.getElementById("btnPickFav").addEventListener("click", ()=>{ pickPeople.forEach(p=>{ if(p.fav) picks.add(p.k); }); pickMark(); });
+document.getElementById("btnPickClear").addEventListener("click", ()=>{ pickPeople.forEach(p=>picks.delete(p.k)); pickMark(); });
+document.getElementById("btnPickOnly").addEventListener("click", ()=>{ pickOnly=!pickOnly; pickSave(); pickRedraw(); });
 // 서무 표시 켜기/끄기(서무가 있을 때만 단추가 보인다). 색만 바뀌므로 다시 맞출 것은 없다
 document.getElementById("btnSeomu").addEventListener("click", ()=>{
   if(state.meta.seomuShow==="off") delete state.meta.seomuShow; else state.meta.seomuShow="off";
@@ -1620,6 +1674,11 @@ chartEl.addEventListener("focusin", e=>{
   if(card) selectNode(card.dataset.id);
 });
 chartEl.addEventListener("click", e=>{
+  if(isAlt() && picking){
+    const ue=e.target.closest("[data-u]"), ke=e.target.closest("[data-k]");
+    if(ue){ const ks=unitKeys(pickUnits[+ue.dataset.u]||{people:[],units:[]}), all=ks.length && ks.every(k=>picks.has(k)); ks.forEach(k=>all ? picks.delete(k) : picks.add(k)); pickMark(); }
+    else if(ke){ const k=ke.dataset.k; if(picks.has(k)) picks.delete(k); else picks.add(k); pickMark(); }
+    return; }
   if(isAlt()){ if(e.target.closest(".amemo")){ selectArea("foot"); return; } const el=e.target.closest("[data-d]"); if(el) altSelect(+el.dataset.d); return; }
   const btn = e.target.closest("button[data-act]");
   if(btn){
@@ -2168,11 +2227,13 @@ document.getElementById("btnCardNarrow").addEventListener("click",()=>bumpCardW(
 document.getElementById("btnCardWide").addEventListener("click",()=>bumpCardW(.25));
 document.getElementById("btnFontDown").addEventListener("click",()=>bumpFont(-.1));
 document.getElementById("btnPrint").addEventListener("click",()=>{
+  pickDone();
   layoutPage();
   setTimeout(()=>window.print(), 80);
 });
 
 document.getElementById("btnPdf").addEventListener("click", async ()=>{
+  pickDone();
   const btn=document.getElementById("btnPdf"); const old=btn.textContent;
   if(!window.html2canvas || !window.jspdf){ alert("PDF 라이브러리를 불러오지 못했어요."); return; }
   btn.disabled=true; btn.textContent="PDF 생성 중…";

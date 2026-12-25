@@ -1825,7 +1825,7 @@ function shareApply(b){
 function shareWipe(why){
   const had=!!sharedInfo();
   let pre=null; try{ pre=JSON.parse(localStorage.getItem(PREJOIN_KEY)||'null'); }catch(e){}
-  try{ localStorage.removeItem(SHARED_KEY); localStorage.removeItem(PREJOIN_KEY); }catch(e){}
+  try{ localStorage.removeItem(SHARED_KEY); localStorage.removeItem(PREJOIN_KEY); if(had) localStorage.removeItem('grooveplay_printpick_v1'); }catch(e){}
   if(had){
     shareApplying=true;
     try{
