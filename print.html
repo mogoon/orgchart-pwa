@@ -983,6 +983,8 @@ let fontTarget = {type:"row", depth:0};
 let scale = 1, naturalW = 0, naturalH = 0;
 let saveTimer = null;
 const STORE_KEY = "orgchart:v3";
+// 앱드이소 독 연동(데이터 규격 v1): 이 화면은 내줄 것이 없다 — 연락처 화면(index.html)이 사람·부서를 내주고, 여기 저장하는 것은 인쇄 설정뿐이다
+window.appd2soData=()=>({v:1, app:"기구표 인쇄", tables:[]});
 
 function uid(){ return "n" + Math.random().toString(36).slice(2,9); }
 

@@ -1970,6 +1970,30 @@ sBody.addEventListener('click',async e=>{
 shareBtnShow(); shareTag();
 if(IN_DOCK) shareInit();
 
+// ---------- 앱드이소 독 연동: AI 검색용 데이터 내주기(앱드이소 데이터 규격 v1) ----------
+// 독은 이 PC 안에서만 색인한다(서버 전송 없음). 부서 안에 사람이 겹쳐 든 저장 꼴을 '사람 한 줄'로 펴서 내준다
+// — "○○○ 내선번호?", "△△ 담당 누구?" 에 바로 답하게. 처음 열어 본 샘플 조직도(저장한 적 없음)는 내주지 않는다.
+// 내주지 않는 것: 즐겨찾기·최근 조회, PC 공유 정보, 기구표 인쇄 설정.
+window.appd2soData=function(){
+  let saved=false; try{ saved=!!localStorage.getItem(STORE_KEY); }catch(e){}
+  if(!saved) return {v:1, app:COMPANY+" 연락처", tables:[]};
+  const F=(key,label,o)=>Object.assign({key,label},o||{});
+  const people=[], pub=[];   // 부서 표는 따로 두지 않는다 — '○○부 몇 명?' 은 사람 표를 세어야 맞다(부서 표가 있으면 부서 1건으로 센다)
+  ORG.forEach(d=>{ const ms=d.members||[];
+    ms.forEach(m=>{ const k=seomuKind(m);
+      people.push({name:m.name, dept:d.dept, team:m.team||"", rank:m.rank||"", ext:m.ext||"", mobile:m.mobile||"", duty:m.duty||"", floor:d.floor||"", seomu:k==="gwa"?"과서무":k==="tim"?"팀서무":""}); }); });
+  PUB.forEach(g=>(g.items||[]).forEach(i=>pub.push({name:i.name, tel:i.tel, group:g.title||""})));
+  const tables=[
+    {id:"people", name:"직원 연락처", role:"master", title:["name","dept"], rows:people, fields:[
+      F("name","이름",{id:true,aliases:["성명"]}), F("dept","부서"), F("team","팀"), F("rank","직급",{aliases:["직위","직책"]}),
+      F("ext","내선번호",{aliases:["내선","사무실 번호","사무실 전화"]}), F("mobile","휴대폰",{aliases:["핸드폰","휴대전화","연락처","전화번호"]}),
+      F("duty","담당업무",{aliases:["업무","담당","하는 일"]}), F("floor","층"), F("seomu","서무")]},
+    {id:"pub", name:"공용 번호", role:"master", title:["name"], rows:pub, fields:[
+      F("name","이름",{id:true}), F("tel","번호",{aliases:["전화번호","팩스"]}), F("group","묶음")]}
+  ].filter(t=>t.rows.length);
+  return {v:1, app:COMPANY+" 연락처", tables};
+};
+
 applyName();
 applyEditIcon();
 render();
